@@ -1,0 +1,2949 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>FTTH & ISP L1/L2 Intern Training Hub</title>
+<style>
+/* ==========================================================================
+   DESIGN TOKENS & THEMING (Zero external dependencies, instant render)
+   ========================================================================== */
+:root {
+  --bg: #f4f7fa;
+  --surface: #ffffff;
+  --panel: #f1f5f9;
+  --panel-alt: #e8eff6;
+  --ink: #0f1f2b;
+  --sub: #4f6372;
+  --line: #d6e0e8;
+  --navy: #0f3a5f;
+  --navy-dark: #0a2944;
+  --blue: #1e7ac0;
+  --teal: #0b8f8a;
+  --amber: #c8770a;
+  --amber-bg: #fff5e5;
+  --amber-border: #f0cfa0;
+  --amber-ink: #7a4906;
+  --good: #16804b;
+  --good-bg: #e7f6ee;
+  --good-border: #b6e3cb;
+  --bad: #c0392b;
+  --bad-bg: #fdecea;
+  --bad-border: #f3c4be;
+  --warn: #c78312;
+  --shadow-sm: 0 2px 6px rgba(15, 58, 95, 0.06);
+  --shadow-md: 0 8px 22px -6px rgba(15, 58, 95, 0.14);
+  --shadow-lg: 0 18px 40px -12px rgba(15, 58, 95, 0.22);
+  --sidebar-w: 260px;
+  --header-h: 64px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+html.dark {
+  --bg: #0b1116;
+  --surface: #121a22;
+  --panel: #18222c;
+  --panel-alt: #1e2a36;
+  --ink: #e8eef3;
+  --sub: #9eb0be;
+  --line: #273542;
+  --navy: #3b8fd1;
+  --navy-dark: #1d4e78;
+  --blue: #5fb0e8;
+  --teal: #3fbdb6;
+  --amber: #e8a23f;
+  --amber-bg: #2a2114;
+  --amber-border: #5c441e;
+  --amber-ink: #f2c883;
+  --good: #4ade80;
+  --good-bg: #102b1c;
+  --good-border: #1e5235;
+  --bad: #f87171;
+  --bad-bg: #311716;
+  --bad-border: #5e2a28;
+  --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 10px 26px -6px rgba(0, 0, 0, 0.5);
+  --shadow-lg: 0 20px 44px -10px rgba(0, 0, 0, 0.65);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background-color: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.mono { font-family: var(--font-mono); }
+.hidden { display: none !important; }
+.text-sub { color: var(--sub); }
+.text-blue { color: var(--blue); }
+.text-teal { color: var(--teal); }
+.mt-1 { margin-top: 6px; }
+.mt-2 { margin-top: 12px; }
+.mt-3 { margin-top: 18px; }
+.mt-4 { margin-top: 24px; }
+.mb-2 { margin-bottom: 12px; }
+.mb-3 { margin-bottom: 18px; }
+.mb-4 { margin-bottom: 24px; }
+
+/* ==========================================================================
+   LAYOUT SHELL: FIXED SIDEBAR + HEADER + MAIN
+   ========================================================================== */
+.sidebar {
+  position: fixed;
+  top: 0; left: 0; bottom: 0;
+  width: var(--sidebar-w);
+  background: var(--surface);
+  border-right: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  z-index: 50;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sidebar-brand {
+  height: var(--header-h);
+  padding: 0 18px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+  flex-shrink: 0;
+  cursor: pointer;
+  background: transparent;
+  border-left: 0; border-right: 0; border-top: 0;
+  width: 100%;
+  text-align: left;
+  color: var(--ink);
+}
+.brand-logo {
+  width: 36px; height: 36px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #0f3a5f, #1e7ac0);
+  color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; font-weight: 800;
+  flex-shrink: 0;
+  box-shadow: var(--shadow-sm);
+}
+.brand-title { font-size: 14px; font-weight: 800; line-height: 1.15; }
+.brand-sub { font-size: 11px; color: var(--sub); font-weight: 500; margin-top: 2px; }
+
+.sidebar-nav {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px 10px 20px;
+}
+.nav-group-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--sub);
+  padding: 12px 10px 6px;
+}
+.nav-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  margin-bottom: 2px;
+  border: 0;
+  border-left: 3px solid transparent;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.nav-item:hover { background: var(--panel); }
+.nav-item.active {
+  background: color-mix(in srgb, var(--blue) 14%, transparent);
+  color: var(--navy);
+  border-left-color: var(--blue);
+  font-weight: 700;
+}
+html.dark .nav-item.active { color: var(--blue); }
+.nav-num {
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700;
+  color: #fff;
+  flex-shrink: 0;
+  background: #0f3a5f;
+}
+.nav-num.teal { background: #0b8f8a; }
+.nav-num.amber { background: #c8770a; }
+.nav-label { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.sidebar-footer {
+  padding: 14px 16px;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+  flex-shrink: 0;
+}
+.progress-row {
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 11.5px; color: var(--sub); font-weight: 600;
+  margin-bottom: 6px;
+}
+.progress-track {
+  height: 7px;
+  background: var(--line);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #0f3a5f, #1e7ac0, #0b8f8a);
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+
+.mobile-backdrop {
+  position: fixed; inset: 0;
+  background: rgba(10, 18, 26, 0.55);
+  z-index: 45;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+.mobile-backdrop.open { opacity: 1; pointer-events: auto; }
+
+.app-main {
+  margin-left: var(--sidebar-w);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.topbar {
+  position: sticky; top: 0; z-index: 30;
+  height: var(--header-h);
+  padding: 0 22px;
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line);
+}
+.topbar-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.hamburger-btn {
+  display: none;
+  width: 38px; height: 38px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 20px;
+  align-items: center; justify-content: center;
+  cursor: pointer;
+}
+.breadcrumb {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 13.5px; min-width: 0;
+}
+.breadcrumb-home {
+  color: var(--sub); background: none; border: 0; font-family: inherit;
+  font-size: inherit; font-weight: 500; cursor: pointer; padding: 0;
+}
+.breadcrumb-home:hover { color: var(--blue); text-decoration: underline; }
+.breadcrumb-cur { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.topbar-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.search-wrap { position: relative; width: 230px; }
+.search-input {
+  width: 100%;
+  padding: 8px 12px 8px 34px;
+  font-size: 13px;
+  font-family: inherit;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--ink);
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.search-input:focus {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 20%, transparent);
+}
+.search-icon {
+  position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+  font-size: 13px; color: var(--sub); pointer-events: none;
+}
+
+.icon-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 12.5px; font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.icon-btn:hover { background: var(--panel); border-color: var(--blue); }
+
+.content-wrap {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 26px 24px 48px;
+  flex: 1;
+}
+
+.view-panel { display: none; }
+.view-panel.active {
+  display: block;
+  animation: fadeSlide 0.25s ease forwards;
+}
+@keyframes fadeSlide {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ==========================================================================
+   HERO BANNERS, SECTION HEADINGS, CARDS & GRIDS
+   ========================================================================== */
+.hero {
+  border-radius: var(--radius-lg);
+  padding: 32px 30px;
+  color: #fff;
+  background: linear-gradient(135deg, #0f3a5f 0%, #1e7ac0 65%, #0b8f8a 100%);
+  box-shadow: var(--shadow-md);
+  margin-bottom: 26px;
+  position: relative;
+  overflow: hidden;
+}
+.hero.amber-grad {
+  background: linear-gradient(135deg, #0f3a5f 0%, #1e7ac0 55%, #c8770a 100%);
+}
+.hero-badge {
+  display: inline-block;
+  font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  padding: 4px 12px;
+  border-radius: 999px;
+  margin-bottom: 12px;
+}
+.hero h1 {
+  margin: 0 0 8px;
+  font-size: clamp(24px, 3.2vw, 34px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.18;
+}
+.hero p {
+  margin: 0;
+  max-width: 680px;
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 14.5px;
+}
+.hero-actions {
+  margin-top: 20px;
+  display: flex; flex-wrap: wrap; gap: 10px;
+}
+.btn-primary {
+  padding: 10px 18px;
+  border-radius: var(--radius-sm);
+  border: 0;
+  background: #ffffff;
+  color: #0f3a5f;
+  font-family: inherit;
+  font-size: 13.5px; font-weight: 700;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+.btn-primary:hover { background: #f1f5f9; transform: translateY(-1px); }
+.btn-ghost {
+  padding: 10px 18px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  font-family: inherit;
+  font-size: 13.5px; font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+.btn-ghost:hover { background: rgba(255, 255, 255, 0.24); }
+
+.section-block {
+  margin-bottom: 34px;
+  padding-bottom: 28px;
+  border-bottom: 1px solid var(--line);
+}
+.section-block:last-child { border-bottom: 0; padding-bottom: 0; margin-bottom: 0; }
+.section-head {
+  display: flex; align-items: center; gap: 12px;
+  margin-bottom: 6px;
+}
+.sec-num {
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  background: #0f3a5f;
+  color: #fff;
+  font-size: 13px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.sec-num.teal { background: #0b8f8a; }
+.sec-num.amber { background: #c8770a; }
+.section-head h2 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.01em; }
+.section-sub { margin: 0 0 18px 40px; font-size: 13.5px; color: var(--sub); }
+
+.surface-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  padding: 20px;
+}
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+  align-items: stretch;
+}
+.card-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 16px;
+  align-items: stretch;
+}
+.card-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+  align-items: stretch;
+}
+.panel-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: 16px 18px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+.panel-card:hover {
+  border-color: var(--blue);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+.card-top {
+  display: flex; align-items: center; gap: 10px;
+  margin-bottom: 8px;
+}
+.card-icon { font-size: 22px; flex-shrink: 0; }
+.panel-card h3 { margin: 0; font-size: 15px; font-weight: 700; line-height: 1.25; }
+.card-tag { display: block; font-size: 11px; color: var(--sub); font-family: var(--font-mono); margin-top: 2px; }
+.panel-card p { margin: 0; font-size: 13px; color: var(--sub); flex: 1; }
+.card-example {
+  margin-top: 12px;
+  padding: 9px 11px;
+  border-radius: var(--radius-sm);
+  background: var(--amber-bg);
+  border: 1px solid var(--amber-border);
+  color: var(--amber-ink);
+  font-size: 12px;
+}
+
+/* Module Overview Card on Home Hub */
+.module-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: 18px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+.module-card:hover {
+  border-color: var(--blue);
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-md);
+}
+.module-card-top {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 10px;
+}
+.module-card-icon { font-size: 26px; }
+.module-kicker {
+  font-size: 10.5px; font-weight: 800; text-transform: uppercase;
+  letter-spacing: 0.06em; color: var(--blue); margin-bottom: 4px;
+}
+.module-kicker.teal { color: var(--teal); }
+.module-kicker.amber { color: var(--amber); }
+.module-card h3 { margin: 0 0 6px; font-size: 16px; font-weight: 800; }
+.module-card p { margin: 0 0 14px; font-size: 13px; color: var(--sub); flex: 1; }
+.module-card-foot {
+  display: flex; justify-content: space-between; align-items: center;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 13px; font-weight: 700; color: var(--blue);
+}
+
+/* Overview Progress Bar Card */
+.overview-progress-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: 16px 20px;
+  margin-bottom: 22px;
+  box-shadow: var(--shadow-sm);
+}
+
+/* ==========================================================================
+   INTERACTIVE DOT-GRID DIAGRAM CANVASES & NODES
+   ========================================================================== */
+.diagram-canvas {
+  background-color: var(--surface);
+  background-image: radial-gradient(color-mix(in srgb, var(--sub) 26%, transparent) 1px, transparent 1px);
+  background-size: 18px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 20px 18px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), var(--shadow-sm);
+}
+html.dark .diagram-canvas {
+  background-image: radial-gradient(rgba(158, 176, 190, 0.16) 1px, transparent 1px);
+}
+.flow-row {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  min-width: max-content;
+  gap: 0;
+  padding: 4px 2px;
+}
+.flow-node {
+  background: var(--surface);
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: 12px 13px;
+  min-width: 118px;
+  max-width: 158px;
+  min-height: 92px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: 11.5px;
+  line-height: 1.3;
+  flex-shrink: 0;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.flow-node .ic { font-size: 22px; margin-bottom: 4px; display: block; }
+.flow-node b { display: block; font-size: 12px; color: var(--ink); margin-bottom: 2px; }
+.flow-node span { color: var(--sub); font-size: 11px; }
+.flow-node.hi-navy {
+  border: 2px solid var(--navy);
+  background: color-mix(in srgb, var(--blue) 12%, var(--surface));
+}
+.flow-node.hi-teal {
+  border: 2px solid var(--teal);
+  background: color-mix(in srgb, var(--teal) 12%, var(--surface));
+}
+.flow-arrow {
+  width: 28px;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--blue);
+  font-size: 17px; font-weight: 800;
+  flex-shrink: 0;
+  animation: arrowPulse 2s ease-in-out infinite;
+  user-select: none;
+}
+@keyframes arrowPulse {
+  0%, 100% { opacity: 0.5; transform: translateX(0); }
+  50% { opacity: 1; transform: translateX(2px); }
+}
+
+[data-study] { cursor: pointer; position: relative; }
+[data-study]::after {
+  content: "Tap to learn";
+  position: absolute;
+  top: -9px; right: 8px;
+  font-size: 9.5px; font-weight: 700; letter-spacing: 0.02em;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #0f3a5f, #1e7ac0);
+  color: #fff;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.16s ease, transform 0.16s ease;
+  pointer-events: none;
+  box-shadow: var(--shadow-sm);
+}
+[data-study]:hover::after, [data-study]:focus-visible::after {
+  opacity: 1;
+  transform: translateY(0);
+}
+[data-study]:hover {
+  border-color: var(--blue) !important;
+  box-shadow: var(--shadow-md);
+}
+
+/* ==========================================================================
+   DIRECTION BARS, CALLOUTS, POWER GAUGE, STEPS, TABLES, TERMINALS
+   ========================================================================== */
+.dirbar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px;
+  padding: 12px 16px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  margin-top: 10px;
+}
+.dirbar.down { background: var(--good-bg); border: 1px solid var(--good-border); color: var(--good); }
+.dirbar.up { background: var(--bad-bg); border: 1px solid var(--bad-border); color: var(--bad); }
+.dirbar strong { min-width: 96px; }
+
+.callout {
+  background: var(--amber-bg);
+  border: 1px solid var(--amber-border);
+  color: var(--amber-ink);
+  border-radius: var(--radius-sm);
+  padding: 13px 16px;
+  font-size: 13px;
+  margin-top: 14px;
+}
+.callout.danger {
+  background: var(--bad-bg);
+  border-color: var(--bad-border);
+  color: var(--bad);
+}
+
+.power-gauge {
+  display: grid;
+  grid-template-columns: 5fr 2fr 2fr;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+  margin-top: 16px;
+}
+.power-seg {
+  padding: 12px 14px;
+  color: #fff;
+  text-align: center;
+  display: flex; flex-direction: column; gap: 2px;
+}
+.power-seg small { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.92; font-weight: 700; }
+.power-seg strong { font-size: 14px; font-family: var(--font-mono); }
+
+.steps-list {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; gap: 10px;
+}
+.steps-list li {
+  display: flex; gap: 12px; align-items: flex-start;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: 13px 16px;
+  font-size: 13.5px;
+  box-shadow: var(--shadow-sm);
+}
+.step-num {
+  width: 24px; height: 24px;
+  border-radius: 50%;
+  background: #0f3a5f; color: #fff;
+  font-size: 12px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; margin-top: 2px;
+}
+
+.table-wrap {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  overflow-x: auto;
+  box-shadow: var(--shadow-sm);
+}
+table.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  min-width: 560px;
+  text-align: left;
+}
+table.data-table th {
+  background: var(--panel);
+  color: var(--sub);
+  font-size: 11.5px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.04em;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--line);
+}
+table.data-table td {
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+table.data-table tr:last-child td { border-bottom: 0; }
+
+.badge-pill {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px; font-weight: 700;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--sub);
+  white-space: nowrap;
+}
+.badge-pill.good { background: var(--good-bg); border-color: var(--good-border); color: var(--good); }
+.badge-pill.bad { background: var(--bad-bg); border-color: var(--bad-border); color: var(--bad); }
+.badge-pill.warn { background: var(--amber-bg); border-color: var(--amber-border); color: var(--amber-ink); }
+
+.terminal {
+  background: #0d151d;
+  color: #dbe7f3;
+  border-radius: var(--radius-md);
+  border: 1px solid #243342;
+  padding: 14px 16px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.55;
+  overflow-x: auto;
+  margin-top: 10px;
+  white-space: pre;
+}
+.terminal .prompt { color: #5fb0e8; font-weight: 700; }
+.terminal .ok { color: #4ade80; }
+.terminal .err { color: #f87171; }
+.terminal .dim { color: #8fa3b5; }
+
+/* ==========================================================================
+   MCQ QUIZ ENGINE STYLES
+   ========================================================================== */
+.quiz-section {
+  background: var(--surface);
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 22px;
+  margin-top: 30px;
+  box-shadow: var(--shadow-sm);
+}
+.quiz-header {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+  padding-bottom: 14px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+.quiz-header h2 { margin: 0; font-size: 18px; font-weight: 800; }
+.quiz-controls { display: flex; align-items: center; gap: 10px; }
+.quiz-score-pill {
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12.5px; font-weight: 800;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+.quiz-score-pill.complete {
+  background: var(--good-bg);
+  border-color: var(--good-border);
+  color: var(--good);
+}
+.quiz-reset-btn {
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 12px; font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.quiz-reset-btn:hover { background: var(--panel); border-color: var(--blue); }
+
+.quiz-q-card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  margin-bottom: 14px;
+}
+.quiz-q-card:last-child { margin-bottom: 0; }
+.quiz-q-title { font-size: 14px; font-weight: 700; margin: 0 0 12px; line-height: 1.4; }
+.quiz-options { display: grid; gap: 8px; }
+.quiz-opt {
+  width: 100%;
+  text-align: left;
+  padding: 10px 13px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 13px;
+  display: flex; align-items: center; gap: 10px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.quiz-opt:hover:not(:disabled) {
+  border-color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 6%, var(--surface));
+}
+.quiz-opt:disabled { cursor: default; }
+.quiz-opt .opt-letter {
+  width: 24px; height: 24px;
+  border-radius: 6px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11.5px; font-weight: 800;
+  flex-shrink: 0;
+}
+.quiz-opt.correct {
+  background: var(--good-bg) !important;
+  border-color: var(--good) !important;
+  color: var(--good) !important;
+  font-weight: 600;
+}
+.quiz-opt.wrong {
+  background: var(--bad-bg) !important;
+  border-color: var(--bad) !important;
+  color: var(--bad) !important;
+}
+.quiz-explanation {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border-left: 3px solid var(--blue);
+  font-size: 12.5px;
+  color: var(--sub);
+}
+
+/* ==========================================================================
+   SLIDE-OVER STUDY EXPLANATION DRAWER
+   ========================================================================== */
+.drawer-backdrop {
+  position: fixed; inset: 0;
+  background: rgba(10, 18, 26, 0.52);
+  z-index: 60;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease;
+}
+.drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+.drawer-panel {
+  position: fixed; top: 0; right: 0; bottom: 0;
+  width: min(440px, 100vw);
+  background: var(--surface);
+  border-left: 1px solid var(--line);
+  box-shadow: var(--shadow-lg);
+  z-index: 70;
+  display: flex; flex-direction: column;
+  transform: translateX(100%);
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.drawer-panel.open { transform: translateX(0); }
+.drawer-head {
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--line);
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  background: var(--panel);
+}
+.drawer-icon-box {
+  width: 44px; height: 44px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px; flex-shrink: 0;
+}
+.drawer-cat {
+  font-size: 10.5px; font-weight: 800; text-transform: uppercase;
+  letter-spacing: 0.06em; color: var(--blue);
+}
+.drawer-title { margin: 2px 0 2px; font-size: 18px; font-weight: 800; line-height: 1.2; }
+.drawer-sub { font-size: 11.5px; font-family: var(--font-mono); color: var(--sub); }
+.drawer-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+  display: flex; flex-direction: column; gap: 18px;
+  font-size: 13.5px;
+}
+.drawer-mini-diagram {
+  display: flex; align-items: center; gap: 8px;
+  padding: 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  overflow-x: auto;
+}
+.mini-node {
+  flex: 1; min-width: 82px;
+  text-align: center;
+  padding: 8px 6px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 11px; font-weight: 700;
+}
+.mini-node.focus {
+  border: 2px solid var(--blue);
+  background: color-mix(in srgb, var(--blue) 12%, var(--surface));
+}
+.drawer-foot {
+  padding: 14px 20px;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 12px; color: var(--sub);
+}
+
+/* Prev/Next Footer */
+.view-nav-footer {
+  margin-top: 38px;
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
+  display: flex; justify-content: space-between; gap: 14px;
+}
+.pager-btn {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: inherit;
+  cursor: pointer;
+  min-width: 170px;
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+.pager-btn:hover { border-color: var(--blue); transform: translateY(-1px); }
+.pager-btn.next { text-align: right; justify-content: flex-end; }
+.pager-label { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--sub); font-weight: 700; }
+.pager-title { font-size: 13.5px; font-weight: 800; }
+
+.site-footer {
+  text-align: center;
+  padding: 20px;
+  font-size: 12px;
+  color: var(--sub);
+  border-top: 1px solid var(--line);
+}
+
+/* ==========================================================================
+   TRANSCEIVER, CONNECTOR & JACKET SVG ILLUSTRATION STYLES
+   ========================================================================== */
+.transceiver-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(265px, 1fr));
+  gap: 16px;
+  align-items: stretch;
+}
+.transceiver-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.transceiver-card:hover {
+  border-color: var(--blue);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+.transceiver-card p { flex: 1; }
+.svg-frame {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 12px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 112px;
+}
+.svg-frame svg {
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  max-height: 110px;
+  display: block;
+}
+.svg-frame.tall svg { max-height: 220px; }
+.tc-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.tc-meta h3 { margin: 0; font-size: 14.5px; font-weight: 800; line-height: 1.25; }
+.latch-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  color: var(--sub);
+  white-space: nowrap;
+}
+.latch-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+  border: 1px solid rgba(0, 0, 0, 0.25);
+}
+.tc-specs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 11px;
+  font-family: var(--font-mono);
+  color: var(--sub);
+}
+.tc-specs span {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 2px 6px;
+}
+.jacket-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+  align-items: stretch;
+}
+.jacket-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: 14px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  box-shadow: var(--shadow-sm);
+}
+
+/* ==========================================================================
+   RESPONSIVE & PRINT
+   ========================================================================== */
+@media (max-width: 900px) {
+  .sidebar { transform: translateX(-100%); }
+  .sidebar.open { transform: translateX(0); }
+  .app-main { margin-left: 0; }
+  .hamburger-btn { display: inline-flex; }
+  .search-wrap { width: 155px; }
+  .section-sub { margin-left: 0; }
+  .power-gauge { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .topbar { padding: 0 12px; }
+  .search-wrap { display: none; }
+  .content-wrap { padding: 18px 14px 36px; }
+  .hero { padding: 24px 18px; }
+  .view-nav-footer { flex-direction: column; }
+  .pager-btn { width: 100%; }
+}
+@media print {
+  .sidebar, .topbar, .mobile-backdrop, .drawer-backdrop, .drawer-panel, .view-nav-footer, .quiz-controls button {
+    display: none !important;
+  }
+  .app-main { margin-left: 0 !important; }
+  .content-wrap { max-width: 100% !important; padding: 0 !important; }
+  .view-panel { display: none !important; }
+  .view-panel.active { display: block !important; }
+  .panel-card, .module-card, .transceiver-card, .jacket-card, .quiz-q-card, .table-wrap, .diagram-canvas {
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+  .hero { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+</style>
+</head>
+<body>
+
+<div id="mobileBackdrop" class="mobile-backdrop"></div>
+
+<!-- Fixed Sidebar Navigation -->
+<aside id="sidebar" class="sidebar" aria-label="Module Navigation">
+  <button type="button" class="sidebar-brand" data-view-target="overview">
+    <span class="brand-logo">⚡</span>
+    <span>
+      <span class="brand-title" style="display:block;">FTTH Intern Hub</span>
+      <span class="brand-sub" style="display:block;">ISP L1 / L2 Training</span>
+    </span>
+  </button>
+
+  <nav id="sidebarNav" class="sidebar-nav">
+    <div class="nav-group-label">Start Here</div>
+    <button type="button" class="nav-item active" data-view="overview" data-keywords="home hub overview">
+      <span class="nav-num">⌂</span><span class="nav-label">Home Overview Hub</span>
+    </button>
+
+    <div class="nav-group-label">Core FTTH Modules</div>
+    <button type="button" class="nav-item" data-view="mod1" data-keywords="network flow olt ont gpon splitter fiber optical power">
+      <span class="nav-num">1</span><span class="nav-label">FTTH Network Guide</span>
+    </button>
+    <button type="button" class="nav-item" data-view="mod2" data-keywords="customer router ont nat dhcp wifi lan">
+      <span class="nav-num">2</span><span class="nav-label">Customer Router</span>
+    </button>
+    <button type="button" class="nav-item" data-view="mod3" data-keywords="bridge nat router pppoe ipoe connection modes">
+      <span class="nav-num">3</span><span class="nav-label">Connection Modes</span>
+    </button>
+    <button type="button" class="nav-item" data-view="mod4" data-keywords="pppoe login pado padi radius session">
+      <span class="nav-num">4</span><span class="nav-label">PPPoE in FTTH</span>
+    </button>
+    <button type="button" class="nav-item" data-view="mod5" data-keywords="bng bras gateway bandwidth authentication">
+      <span class="nav-num">5</span><span class="nav-label">BNG / BRAS Explained</span>
+    </button>
+
+    <div class="nav-group-label">Hardware &amp; Protocols</div>
+    <button type="button" class="nav-item" data-view="mod6" data-keywords="dhcp dns nat dora bridge router double nat">
+      <span class="nav-num teal">6</span><span class="nav-label">DHCP, DNS, NAT &amp; Modes</span>
+    </button>
+    <button type="button" class="nav-item" data-view="mod7" data-keywords="sfp sfp+ qsfp osfp bidi cwdm dwdm gpon dac aoc">
+      <span class="nav-num teal">7</span><span class="nav-label">SFP Modules Explained</span>
+    </button>
+    <button type="button" class="nav-item" data-view="mod8" data-keywords="patch cord sc upc apc lc st fc mpo media converter">
+      <span class="nav-num teal">8</span><span class="nav-label">Patch Cords &amp; Media Conv.</span>
+    </button>
+
+    <div class="nav-group-label">L1 / L2 ISP Operations</div>
+    <button type="button" class="nav-item" data-view="mod9" data-keywords="vlan qinq cgnat mtu mss mac flap radius wifi">
+      <span class="nav-num amber">9</span><span class="nav-label">L1/L2 ISP Essentials</span>
+    </button>
+    <button type="button" class="nav-item" data-view="mod10" data-keywords="ping traceroute cli gpon onu optical escalation">
+      <span class="nav-num amber">10</span><span class="nav-label">Diagnostics &amp; Escalation</span>
+    </button>
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="progress-row">
+      <span>Quiz Mastery</span>
+      <span id="sidebarProgressText">0 / 40</span>
+    </div>
+    <div class="progress-track">
+      <div id="sidebarProgressBar" class="progress-fill"></div>
+    </div>
+  </div>
+</aside>
+
+<!-- Main Application Wrapper -->
+<div class="app-main">
+  <header class="topbar">
+    <div class="topbar-left">
+      <button type="button" id="hamburgerBtn" class="hamburger-btn" aria-label="Open Menu">☰</button>
+      <div class="breadcrumb">
+        <button type="button" class="breadcrumb-home" data-view-target="overview">Home</button>
+        <span class="text-sub">/</span>
+        <span id="breadcrumbCurrent" class="breadcrumb-cur">Home Overview Hub</span>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="search" id="searchInput" class="search-input" placeholder="Search modules...">
+      </div>
+      <button type="button" id="printBtn" class="icon-btn" title="Print current module">🖨️ Print</button>
+      <button type="button" id="themeBtn" class="icon-btn" aria-label="Toggle theme" title="Toggle Light/Dark mode">🌙</button>
+    </div>
+  </header>
+
+  <main class="content-wrap">
+
+    <!-- =================================================================
+         VIEW 0: HOME OVERVIEW HUB
+         ================================================================= -->
+    <div id="view-overview" class="view-panel active">
+      <div class="hero">
+        <span class="hero-badge">ISP L1 / L2 Onboarding Portal</span>
+        <h1>FTTH &amp; ISP Intern Training Hub</h1>
+        <p>Your complete, offline-ready visual guide to Fiber-To-The-Home networking — tap any diagram node or card for an instant plain-language explanation, and test your knowledge with 40 scenario MCQs.</p>
+        <div class="hero-actions">
+          <button type="button" class="btn-primary" data-view-target="mod1">Start Module 1 →</button>
+          <button type="button" class="btn-ghost" data-view-target="mod7">Jump to SFP Catalog</button>
+        </div>
+      </div>
+
+      <div class="overview-progress-card">
+        <div class="progress-row" style="margin-bottom:8px;">
+          <span style="font-size:13px; color:var(--ink); font-weight:700;">Overall Quiz Mastery</span>
+          <span id="overviewProgressBadge" class="badge-pill">0 / 40 Answered (0 Correct)</span>
+        </div>
+        <div class="progress-track" style="height:10px;">
+          <div id="overviewProgressBar" class="progress-fill"></div>
+        </div>
+      </div>
+
+      <div id="homeCardsGrid" class="card-grid-3">
+        <div class="module-card" data-view-target="mod1" data-keywords="ftth network guide olt ont gpon splitter fiber optical power">
+          <div class="module-card-top"><span class="module-card-icon">🌐</span><span id="hub-badge-mod1" class="badge-pill">Quiz: 0/4</span></div>
+          <div class="module-kicker">Module 01 · Core FTTH</div>
+          <h3>FTTH Network Training Guide</h3>
+          <p>End-to-end flow from Internet to Home Devices, GPON/T-CONT/GEM, optical power dBm gauge, and 7-step troubleshooting.</p>
+          <div class="module-card-foot"><span>Open Module</span><span>→</span></div>
+        </div>
+
+        <div class="module-card" data-view-target="mod2" data-keywords="customer router ont nat dhcp wifi lan">
+          <div class="module-card-top"><span class="module-card-icon">🏠</span><span id="hub-badge-mod2" class="badge-pill">Quiz: 0/4</span></div>
+          <div class="module-kicker">Module 02 · Core FTTH</div>
+          <h3>Customer Router Explained</h3>
+          <p>Clean split between ONT and Customer Router, plus Routing, NAT, DHCP, and Wi-Fi &amp; LAN with real home examples.</p>
+          <div class="module-card-foot"><span>Open Module</span><span>→</span></div>
+        </div>
+
+        <div class="module-card" data-view-target="mod3" data-keywords="connection modes bridge nat router pppoe ipoe">
+          <div class="module-card-top"><span class="module-card-icon">🔀</span><span id="hub-badge-mod3" class="badge-pill">Quiz: 0/4</span></div>
+          <div class="module-kicker">Module 03 · Core FTTH</div>
+          <h3>FTTH Connection Modes</h3>
+          <p>Bridge Mode, NAT/Router Mode, PPPoE, and IPoE explained side by side with diagrams and a Comparison at a Glance table.</p>
+          <div class="module-card-foot"><span>Open Module</span><span>→</span></div>
+        </div>
+
+        <div class="module-card" data-view-target="mod4" data-keywords="pppoe login padi pado radius session priya">
+          <div class="module-card-top"><span class="module-card-icon">🔑</span><span id="hub-badge-mod4" class="badge-pill">Quiz: 0/4</span></div>
+          <div class="module-kicker">Module 04 · Core FTTH</div>
+          <h3>PPPoE in FTTH</h3>
+          <p>7-step customer login handshake (PADI/PADO → RADIUS → Session → IP) followed with Priya's Kathmandu example.</p>
+          <div class="module-card-foot"><span>Open Module</span><span>→</span></div>
+        </div>
+
+        <div class="module-card" data-view-target="mod5" data-keywords="bng bras gateway bandwidth control authentication sunita">
+          <div class="module-card-top"><span class="module-card-icon">🛡️</span><span id="hub-badge-mod5" class="badge-pill">Quiz: 0/4</span></div>
+          <div class="module-kicker">Module 05 · Core FTTH</div>
+          <h3>BNG / BRAS Explained</h3>
+          <p>The ISP gatekeeper between Core Router and Aggregation — four main functions and Sunita's 80 Mbps Home walkthrough.</p>
+          <div class="module-card-foot"><span>Open Module</span><span>→</span></div>
+        </div>
+
+        <div class="module-card" data-view-target="mod6" data-keywords="dhcp dora dns nat cgnat bridge router double nat">
+          <div class="module-card-top"><span class="module-card-icon">⚙️</span><span id="hub-badge-mod6" class="badge-pill">Quiz: 0/4</span></div>
+          <div class="module-kicker teal">Module 06 · Hardware &amp; Protocols</div>
+          <h3>DHCP, DNS, NAT &amp; Modes</h3>
+          <p>DORA lease flow, DNS resolution chain, NAT/CGNAT translation, and avoiding Double-NAT with Bridge or AP Mode.</p>
+          <div class="module-card-foot"><span>Open Module</span><span>→</span></div>
+        </div>
+
+        <div class="module-card" data-view-target="mod7" data-keywords="sfp sfp+ sfp28 qsfp osfp bidi cwdm dwdm gpon dac aoc gbic xfp">
+          <div class="module-card-top"><span class="module-card-icon">🔌</span><span id="hub-badge-mod7" class="badge-pill">Quiz: 0/4</span></div>
+          <div class="module-kicker teal">Module 07 · Hardware &amp; Protocols</div>
+          <h3>SFP Modules Explained</h3>
+          <p>Visual global catalog of 1G–800G optical transceivers with custom SVG physical illustrations and reach tables.</p>
+          <div class="module-card-foot"><span>Open Module</span><span>→</span></div>
+        </div>
+
+        <div class="module-card" data-view-target="mod8" data-keywords="patch cord sc upc apc lc st fc mpo media converter om1 om5">
+          <div class="module-card-top"><span class="module-card-icon">🧵</span><span id="hub-badge-mod8" class="badge-pill">Quiz: 0/4</span></div>
+          <div class="module-kicker teal">Module 08 · Hardware &amp; Protocols</div>
+          <h3>Patch Cords &amp; Media Conv.</h3>
+          <p>SC/APC vs SC/UPC end-faces, LC/ST/FC/MPO SVGs, SMF vs OM1–OM5 jacket colors, and Media Converter LED diagram.</p>
+          <div class="module-card-foot"><span>Open Module</span><span>→</span></div>
+        </div>
+
+        <div class="module-card" data-view-target="mod9" data-keywords="vlan qinq cgnat mtu mss mac flap radius wifi 2.4 5 ghz">
+          <div class="module-card-top"><span class="module-card-icon">🏷️</span><span id="hub-badge-mod9" class="badge-pill">Quiz: 0/4</span></div>
+          <div class="module-kicker amber">Module 09 · L1 / L2 Operations</div>
+          <h3>L1/L2 ISP Essentials</h3>
+          <p>VLAN/QinQ, MAC/ARP, MTU/MSS, QoS, Static vs Dynamic IP, CGNAT, Latency/Jitter, RADIUS/AAA, and Wi-Fi 2.4/5 GHz.</p>
+          <div class="module-card-foot"><span>Open Module</span><span>→</span></div>
+        </div>
+
+        <div class="module-card" data-view-target="mod10" data-keywords="diagnostics cli ping traceroute gpon onu optical escalation">
+          <div class="module-card-top"><span class="module-card-icon">💻</span><span id="hub-badge-mod10" class="badge-pill">Quiz: 0/4</span></div>
+          <div class="module-kicker amber">Module 10 · L1 / L2 Operations</div>
+          <h3>Diagnostics &amp; Escalation</h3>
+          <p>Realistic CLI outputs (ping, traceroute, ONU state, optical power) and the L1 → L2 → Field Fiber escalation matrix.</p>
+          <div class="module-card-foot"><span>Open Module</span><span>→</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =================================================================
+         VIEW 1: MODULE 1 – FTTH NETWORK TRAINING GUIDE
+         ================================================================= -->
+    <div id="view-mod1" class="view-panel">
+      <div class="hero">
+        <span class="hero-badge">Module 01 · Networking Intern Onboarding</span>
+        <h1>FTTH Network Training Guide</h1>
+        <p>Fiber-To-The-Home explained end to end — follow the path data takes from the global internet into a customer's home.</p>
+      </div>
+
+      <section class="section-block">
+        <div class="section-head"><span class="sec-num">0</span><h2>What is FTTH and Why Fiber? (Textbook Introduction)</h2></div>
+        <p class="section-sub">Read this first — the foundation every later module builds on.</p>
+        <div class="surface-card">
+          <p style="margin:0 0 10px; font-size:13.5px;"><strong>Definition.</strong> <strong>FTTH (Fiber-To-The-Home)</strong> is a broadband delivery architecture in which an optical fiber cable runs all the way from the internet service provider's equipment to the customer's home, replacing the older copper telephone or coaxial cable for the final section of the connection. Data travels through the fiber as <strong>pulses of laser light</strong> instead of electrical voltages, which is what makes FTTH faster and more reliable than copper-based technologies such as ADSL or cable internet.</p>
+          <p style="margin:0 0 10px; font-size:13.5px;"><strong>Why light beats electricity.</strong> An electrical signal on copper loses strength quickly, picks up noise from nearby power lines and motors, and its usable bandwidth is limited by the physics of the cable. Light in a glass fiber is immune to electromagnetic interference, loses far less power per kilometer (modern single-mode fiber attenuates roughly 0.2–0.35 dB per km), and can carry enormous bandwidth simply by upgrading the transceivers at each end — the glass itself does not need to be replaced.</p>
+          <p style="margin:0 0 14px; font-size:13.5px;"><strong>The three architecture variants.</strong> In practice you will hear <strong>FTTx</strong> as a family name: <em>FTTB</em> (fiber to the building, copper inside), <em>FTTC</em> (fiber to the cabinet, copper for the last stretch), and <em>FTTH</em> (fiber all the way to the home — the best and the subject of this hub).</p>
+        </div>
+        <div class="table-wrap mt-3">
+          <table class="data-table">
+            <thead><tr><th>Property</th><th>Copper (ADSL / Coax)</th><th>Fiber (FTTH)</th></tr></thead>
+            <tbody>
+              <tr><td>Signal carried</td><td>Electrical voltage</td><td>Laser light pulses</td></tr>
+              <tr><td>Typical top speed</td><td>~20–100 Mbps (distance-limited)</td><td>100 Mbps – 10 Gbps+</td></tr>
+              <tr><td>Electrical interference</td><td>Affected by power lines, motors, weather</td><td>Immune (glass is non-conductive)</td></tr>
+              <tr><td>Attenuation over distance</td><td>High — speed drops with cable length</td><td>Very low — ~0.2–0.35 dB/km</td></tr>
+              <tr><td>Upgrade path</td><td>Re-cable</td><td>Swap the end transceivers</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="section-block">
+        <div class="section-head"><span class="sec-num">1</span><h2>Network Flow</h2></div>
+        <p class="section-sub">Tap any node to open its full plain-language explanation.</p>
+        <div class="diagram-canvas">
+          <div class="flow-row">
+            <div class="flow-node" data-study="internet"><span class="ic">🌐</span><b>Internet</b><span>Global network</span></div><div class="flow-arrow">→</div>
+            <div class="flow-node" data-study="core-router"><span class="ic">🖥️</span><b>Core Router</b><span>ISP backbone</span></div><div class="flow-arrow">→</div>
+            <div class="flow-node hi-navy" data-study="bng"><span class="ic">🛡️</span><b>BNG/BRAS</b><span>Login &amp; billing</span></div><div class="flow-arrow">→</div>
+            <div class="flow-node" data-study="agg-switch"><span class="ic">🔀</span><b>Agg. Switch</b><span>Traffic collector</span></div><div class="flow-arrow">→</div>
+            <div class="flow-node hi-teal" data-study="olt"><span class="ic">📡</span><b>OLT</b><span>Sends light signal</span></div><div class="flow-arrow">→</div>
+            <div class="flow-node" data-study="odf-fdt-fat"><span class="ic">🗄️</span><b>ODF/FDT/FAT</b><span>Fiber junctions</span></div><div class="flow-arrow">→</div>
+            <div class="flow-node" data-study="splitter"><span class="ic">🔱</span><b>Splitter</b><span>Divides signal</span></div><div class="flow-arrow">→</div>
+            <div class="flow-node" data-study="fiber-cable"><span class="ic">🧵</span><b>Fiber Cable</b><span>Glass strand</span></div><div class="flow-arrow">→</div>
+            <div class="flow-node hi-teal" data-study="ont"><span class="ic">📶</span><b>ONT/ONU</b><span>Light → data</span></div><div class="flow-arrow">→</div>
+            <div class="flow-node" data-study="customer-router"><span class="ic">🏠</span><b>Cust. Router</b><span>Home Wi-Fi</span></div><div class="flow-arrow">→</div>
+            <div class="flow-node" data-study="devices"><span class="ic">💻</span><b>Devices</b><span>Phone, laptop, TV</span></div>
+          </div>
+        </div>
+        <div class="dirbar down"><strong>⬇ Download</strong><span>Internet → Core Router → BNG/BRAS → Agg. Switch → OLT → Fiber → ONT/ONU → Customer Router → Devices</span></div>
+        <div class="dirbar up"><strong>⬆ Upload</strong><span>Devices → Customer Router → ONT/ONU → Fiber → OLT → Agg. Switch → BNG/BRAS → Core Router → Internet</span></div>
+        <div class="callout">💡 <strong>Remember it as:</strong> the signal is <strong>electrical</strong> from the Internet to the OLT, turns into <strong>light</strong> from the OLT through the fiber, and turns back into <strong>electrical</strong> at the ONT in the customer's home.</div>
+      </section>
+
+      <section class="section-block">
+        <div class="section-head"><span class="sec-num">2</span><h2>Device Functions</h2></div>
+        <p class="section-sub">What each box in the FTTH path actually does.</p>
+        <div class="card-grid">
+          <div class="panel-card" data-study="core-router"><div class="card-top"><span class="card-icon">🖥️</span><div><h3>Core Router</h3><span class="card-tag">ISP backbone</span></div></div><p>The ISP's biggest router. Connects the entire company network to the worldwide internet.</p></div>
+          <div class="panel-card" data-study="bng"><div class="card-top"><span class="card-icon">🛡️</span><div><h3>BNG / BRAS</h3><span class="card-tag">Broadband gateway</span></div></div><p>Checks the customer's login, enforces speed plans, and assigns their IP address.</p></div>
+          <div class="panel-card" data-study="agg-switch"><div class="card-top"><span class="card-icon">🔀</span><div><h3>Aggregation Switch</h3><span class="card-tag">Traffic collector</span></div></div><p>Gathers traffic from many OLTs in an area and forwards it upward like a highway on-ramp.</p></div>
+          <div class="panel-card" data-study="olt"><div class="card-top"><span class="card-icon">📡</span><div><h3>OLT</h3><span class="card-tag">Optical Line Terminal</span></div></div><p>Converts electrical signals into laser light and sends it down the fiber to many homes at once.</p></div>
+          <div class="panel-card" data-study="ont"><div class="card-top"><span class="card-icon">📶</span><div><h3>ONT / ONU</h3><span class="card-tag">Optical Network Terminal</span></div></div><p>Sits at the customer's home and converts laser light back into electrical data for the router.</p></div>
+          <div class="panel-card" data-study="customer-router"><div class="card-top"><span class="card-icon">🏠</span><div><h3>Customer Router</h3><span class="card-tag">Home gateway</span></div></div><p>Takes the connection from the ONT and shares it around the house via Wi-Fi and LAN ports.</p></div>
+          <div class="panel-card" data-study="devices"><div class="card-top"><span class="card-icon">💻</span><div><h3>Customer Devices</h3><span class="card-tag">End points</span></div></div><p>Phones, laptops, smart TVs — anything that actually uses the internet connection.</p></div>
+        </div>
+      </section>
+
+      <section class="section-block">
+        <div class="section-head"><span class="sec-num">3</span><h2>GPON Technology</h2></div>
+        <p class="section-sub">How one fiber from the OLT serves up to 64 homes passively.</p>
+        <div class="card-grid-3">
+          <div class="panel-card" data-study="gpon"><div class="card-top"><span class="card-icon">🔬</span><div><h3>GPON</h3><span class="card-tag">Gigabit Passive Optical Network</span></div></div><p>One OLT port shares light across a passive splitter to up to 64 homes with no powered equipment in between.</p></div>
+          <div class="panel-card" data-study="t-cont"><div class="card-top"><span class="card-icon">📦</span><div><h3>T-CONT</h3><span class="card-tag">Traffic Container</span></div></div><p>A bandwidth bucket the OLT assigns to each ONT, deciding how much upload time that home gets.</p></div>
+          <div class="panel-card" data-study="gem-port"><div class="card-top"><span class="card-icon">✉️</span><div><h3>GEM Port</h3><span class="card-tag">GPON Encapsulation Method</span></div></div><p>A logical lane inside the T-CONT separating Internet, IPTV, and VoIP over the same fiber.</p></div>
+        </div>
+        <div class="callout">💡 <strong>Textbook detail — the two wavelengths:</strong> GPON sends <strong>downstream at 1490 nm</strong> (OLT → all homes, broadcast to everyone) and receives <strong>upstream at 1310 nm</strong> (homes → OLT, in scheduled time slots so signals never collide). Because the two directions use different colors of light, a single fiber strand carries full two-way traffic. Every ONT receives all downstream data but only processes frames addressed to it.</div>
+        <div class="table-wrap mt-3">
+          <table class="data-table">
+            <thead><tr><th>Split Ratio</th><th>Added Optical Loss</th><th>Power per Home</th><th>Typical Use</th></tr></thead>
+            <tbody>
+              <tr><td><strong>1:8</strong></td><td>~9–10.5 dB</td><td>Highest</td><td>Dense business areas</td></tr>
+              <tr><td><strong>1:16</strong></td><td>~12–13.5 dB</td><td>High</td><td>Small residential clusters</td></tr>
+              <tr><td><strong>1:32</strong></td><td>~15–17 dB</td><td>Medium (most common)</td><td>Standard residential FTTH</td></tr>
+              <tr><td><strong>1:64</strong></td><td>~17.5–20.5 dB</td><td>Lowest — needs Class C+ optics</td><td>Dense urban housing</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="section-block">
+        <div class="section-head"><span class="sec-num">4</span><h2>Customer Authentication</h2></div>
+        <p class="section-sub">How the network confirms who a customer is and gets them online.</p>
+        <div class="diagram-canvas mb-3">
+          <div class="flow-row">
+            <div class="flow-node" data-study="customer-router"><span class="ic">🔌</span><b>Router boots</b><span>ONT link up</span></div><div class="flow-arrow">→</div>
+            <div class="flow-node hi-navy" data-study="pppoe"><span class="ic">🔑</span><b>PPPoE login</b><span>User + password</span></div><div class="flow-arrow">→</div>
+            <div class="flow-node" data-study="vlan"><span class="ic">🏷️</span><b>VLAN tag</b><span>Traffic labeled</span></div><div class="flow-arrow">→</div>
+            <div class="flow-node hi-teal" data-study="dhcp"><span class="ic">🔢</span><b>IP assigned</b><span>By BNG/BRAS</span></div><div class="flow-arrow">→</div>
+            <div class="flow-node"><span class="ic">✅</span><b>Online</b><span>Internet access</span></div>
+          </div>
+        </div>
+        <div class="card-grid-3">
+          <div class="panel-card" data-study="pppoe"><div class="card-top"><span class="card-icon">🔑</span><div><h3>PPPoE</h3><span class="card-tag">Point-to-Point over Ethernet</span></div></div><p>The login screen for broadband: sends username &amp; password to the BNG before going online.</p></div>
+          <div class="panel-card" data-study="vlan"><div class="card-top"><span class="card-icon">🏷️</span><div><h3>VLAN</h3><span class="card-tag">Virtual LAN</span></div></div><p>Numeric label separating customers and services (Internet, IPTV, Mgmt) on shared fiber.</p></div>
+          <div class="panel-card" data-study="dhcp"><div class="card-top"><span class="card-icon">🔢</span><div><h3>IP Address Assignment</h3><span class="card-tag">DHCP / PPPoE</span></div></div><p>Once logged in, BNG/BRAS hands the router a unique IP address so return traffic finds it.</p></div>
+        </div>
+      </section>
+
+      <section class="section-block">
+        <div class="section-head"><span class="sec-num">5</span><h2>Bandwidth Management</h2></div>
+        <p class="section-sub">How shared upstream fiber is divided fairly between active homes.</p>
+        <div class="card-grid-2">
+          <div class="panel-card" data-study="dba"><div class="card-top"><span class="card-icon">⚖️</span><div><h3>DBA</h3><span class="card-tag">Dynamic Bandwidth Assignment</span></div></div><p>OLT continuously grants active uploading homes more airtime so idle users don't waste bandwidth.</p></div>
+          <div class="panel-card" data-study="gpon"><div class="card-top"><span class="card-icon">↕️</span><div><h3>Upstream / Downstream</h3><span class="card-tag">Upload / Download</span></div></div><p><strong>Downstream</strong> = to the customer (streaming, downloads). <strong>Upstream</strong> = from the customer (uploads, video calls).</p></div>
+        </div>
+      </section>
+
+      <section class="section-block">
+        <div class="section-head"><span class="sec-num">6</span><h2>Optical Fiber &amp; Power Gauge</h2></div>
+        <p class="section-sub">The physical glass path and healthy dBm signal ranges.</p>
+        <div class="card-grid">
+          <div class="panel-card" data-study="fiber-cable"><div class="card-top"><span class="card-icon">🧵</span><div><h3>Fiber Cable</h3><span class="card-tag">Glass strand</span></div></div><p>Thin glass strand carrying pulses of light — unaffected by nearby electrical noise.</p></div>
+          <div class="panel-card" data-study="odf-fdt-fat"><div class="card-top"><span class="card-icon">🗄️</span><div><h3>ODF / FDT / FAT</h3><span class="card-tag">Distribution Terminals</span></div></div><p>Office patch panel (ODF), street cabinet (FDT), and pole/wall access box (FAT).</p></div>
+          <div class="panel-card" data-study="splitter"><div class="card-top"><span class="card-icon">🔱</span><div><h3>Fiber Splitter</h3><span class="card-tag">Passive splitter</span></div></div><p>Divides one light signal into 8, 16, 32, or 64 paths without needing electricity.</p></div>
+          <div class="panel-card" data-study="optical-power"><div class="card-top"><span class="card-icon">📊</span><div><h3>Optical Power</h3><span class="card-tag">Measured in dBm</span></div></div><p>More negative = weaker light. Below −27 dBm triggers LOS drops.</p></div>
+        </div>
+        <div class="power-gauge" data-study="optical-power">
+          <div class="power-seg" style="background:linear-gradient(135deg,#15803d,#16a34a);"><small>Good / Healthy</small><strong>−8 to −23 dBm</strong></div>
+          <div class="power-seg" style="background:linear-gradient(135deg,#b45309,#d97706);"><small>Weak / Borderline</small><strong>−23 to −27 dBm</strong></div>
+          <div class="power-seg" style="background:linear-gradient(135deg,#991b1b,#dc2626);"><small>Bad / LOS</small><strong>Below −27 dBm</strong></div>
+        </div>
+      </section>
+
+      <section class="section-block">
+        <div class="section-head"><span class="sec-num">7</span><h2>Basic FTTH Troubleshooting</h2></div>
+        <p class="section-sub">First-response checklist for "customer has no internet."</p>
+        <ol class="steps-list">
+          <li><span class="step-num">1</span><span>Check the ONT LED lights. A red or blinking <strong>LOS</strong> (Loss of Signal) light means a fiber problem, not Wi-Fi.</span></li>
+          <li><span class="step-num">2</span><span>Check optical power at the ONT. If weak/bad, inspect drop cable, splitter, and ODF/FAT.</span></li>
+          <li><span class="step-num">3</span><span>Look for physical fiber damage — sharp bends, cuts, or an unplugged patch cord.</span></li>
+          <li><span class="step-num">4</span><span>Check PPPoE login status. Good light + "authentication failed" points to username/password or BNG session.</span></li>
+          <li><span class="step-num">5</span><span>Check VLAN and IP configuration if connected but unable to reach the internet.</span></li>
+          <li><span class="step-num">6</span><span>Restart the ONT and customer router to clear temporary stalls and re-establish PPPoE.</span></li>
+          <li><span class="step-num">7</span><span>Escalate to OLT/NOC team if optical power and cabling look fine but the port stays down.</span></li>
+        </ol>
+        <div class="table-wrap mt-3">
+          <table class="data-table">
+            <thead><tr><th>Symptom</th><th>Likely Layer</th><th>Check First</th></tr></thead>
+            <tbody>
+              <tr><td>Red/blinking LOS light on ONT</td><td>Physical fiber</td><td>Cable damage, dirty connector, splitter loss</td></tr>
+              <tr><td>ONT online, no internet</td><td>Authentication</td><td>PPPoE credentials, VLAN tag</td></tr>
+              <tr><td>Slow speeds only</td><td>Bandwidth</td><td>DBA/T-CONT allocation, plan limit</td></tr>
+              <tr><td>Intermittent drops</td><td>Optical power</td><td>Borderline dBm reading, loose connector</td></tr>
+              <tr><td>Wi-Fi weak, wired fine</td><td>Customer router</td><td>Router placement/settings, not FTTH network</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <div id="quiz-mod1"></div>
+    </div>
+
+    <!-- =================================================================
+         VIEW 2: MODULE 2 – CUSTOMER ROUTER EXPLAINED
+         ================================================================= -->
+    <div id="view-mod2" class="view-panel">
+      <div class="hero">
+        <span class="hero-badge">Module 02 · Networking Intern Reference</span>
+        <h1>Customer Router Explained</h1>
+        <p>What happens after fiber reaches the home — and why the ONT and Customer Router are two very different boxes.</p>
+      </div>
+
+      <section class="section-block">
+        <div class="section-head"><span class="sec-num">1</span><h2>The Flow at Home</h2></div>
+        <p class="section-sub">Light enters through the ONT; everything after that is the router's job.</p>
+        <div class="diagram-canvas">
+          <div class="flow-row">
+            <div class="flow-node hi-teal" data-study="ont"><span class="ic">📶</span><b>ONT</b><span>Fiber light → data</span></div><div class="flow-arrow">→</div>
+            <div class="flow-node hi-navy" data-study="customer-router"><span class="ic">🏠</span><b>Customer Router</b><span>Manages &amp; shares</span></div><div class="flow-arrow">→</div>
+            <div style="display:flex; flex-direction:column; gap:8px;">
+              <div class="flow-node" style="min-height:60px;" data-study="devices"><span class="ic">📱</span><b>Wi-Fi Devices</b><span>Phone, laptop, TV</span></div>
+              <div class="flow-node" style="min-height:60px;" data-study="devices"><span class="ic">🖥️</span><b>LAN Devices</b><span>Desktop PC, smart TV</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section-block">
+        <div class="section-head"><span class="sec-num">2</span><h2>ONT vs. Router — Not the Same Box</h2></div>
+        <p class="section-sub">The clean split between optical conversion and home networking.</p>
+        <div class="card-grid-2">
+          <div class="panel-card" data-study="ont" style="border-top:4px solid var(--teal);">
+            <h3>📶 ONT <span class="card-tag">Optical Network Terminal</span></h3>
+            <ul style="margin:10px 0 0; padding-left:18px; font-size:13px; color:var(--sub);">
+              <li>Connects directly to the fiber cable</li>
+              <li>Only job: turn light signals into electrical data (and back)</li>
+              <li>Has no Wi-Fi, no login page, no settings for the customer</li>
+              <li>One cable in (fiber), one cable out (Ethernet to router)</li>
+            </ul>
+          </div>
+          <div class="panel-card" data-study="customer-router" style="border-top:4px solid var(--navy);">
+            <h3>🏠 Customer Router <span class="card-tag">Home Gateway</span></h3>
+            <ul style="margin:10px 0 0; padding-left:18px; font-size:13px; color:var(--sub);">
+              <li>Connects to the ONT's Ethernet output, not fiber directly</li>
+              <li>Creates the home Wi-Fi network and LAN ports</li>
+              <li>Has a settings page the customer can log into</li>
+              <li>Performs the smart work: Routing, NAT, DHCP</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="section-block">
+        <div class="section-head"><span class="sec-num">3</span><h2>What the Router Actually Does</h2></div>
+        <p class="section-sub">Four core jobs, each with a practical home example.</p>
+        <div class="card-grid">
+          <div class="panel-card" data-study="customer-router"><div class="card-top"><span class="card-icon">🧭</span><div><h3>Routing</h3><span class="card-tag">Directs traffic</span></div></div><p>Decides where each packet goes — out to the internet or to another device on the same LAN.</p><div class="card-example">Example: website requests go out through WAN; a print job stays inside the house.</div></div>
+          <div class="panel-card" data-study="nat"><div class="card-top"><span class="card-icon">🔄</span><div><h3>NAT</h3><span class="card-tag">Network Address Translation</span></div></div><p>Lets every home device share the single public IP while keeping private LAN addresses inside.</p><div class="card-example">Example: phone and laptop share one "front door" IP while NAT tracks each reply.</div></div>
+          <div class="panel-card" data-study="dhcp"><div class="card-top"><span class="card-icon">🔢</span><div><h3>DHCP</h3><span class="card-tag">Dynamic Host Config Protocol</span></div></div><p>Automatically hands each joining device its own private IP address.</p><div class="card-example">Example: joining Wi-Fi quietly assigns your phone 192.168.1.14.</div></div>
+          <div class="panel-card" data-study="wifi-bands"><div class="card-top"><span class="card-icon">📡</span><div><h3>Wi-Fi &amp; LAN</h3><span class="card-tag">Connectivity</span></div></div><p>Broadcasts wireless signal for phones/laptops and offers physical Ethernet ports.</p><div class="card-example">Example: a wired smart TV gets a steadier stream than one on distant Wi-Fi.</div></div>
+        </div>
+      </section>
+
+      <section class="section-block">
+        <div class="section-head"><span class="sec-num">4</span><h2>Textbook Walkthrough: The Journey of One Web Request</h2></div>
+        <p class="section-sub">Follow a single page load through every box in the home — the best way to memorize each device's role.</p>
+        <ol class="steps-list">
+          <li><span class="step-num">1</span><span><strong>You type a website address:</strong> the phone first asks the router's <strong>DNS</strong> setting to translate the name into an IP address.</span></li>
+          <li><span class="step-num">2</span><span><strong>The request leaves the device:</strong> it is addressed to the website's public IP, but sent first to the <strong>router's LAN IP (the default gateway)</strong>, e.g. 192.168.1.1.</span></li>
+          <li><span class="step-num">3</span><span><strong>NAT translates it:</strong> the router swaps your private 192.168.x.x source address for its single <strong>public WAN IP</strong> and records the port in its NAT table so the reply can find its way back.</span></li>
+          <li><span class="step-num">4</span><span><strong>Through the ONT as light:</strong> the router hands the packet to the ONT's Ethernet port; the ONT converts it to <strong>1310 nm laser light</strong> and sends it upstream toward the OLT.</span></li>
+          <li><span class="step-num">5</span><span><strong>The ISP side:</strong> the OLT converts light back to electrical data, the aggregation switch forwards it, and the <strong>BNG/BRAS</strong> confirms your session is authenticated, applies your plan's speed cap, and routes it to the internet.</span></li>
+          <li><span class="step-num">6</span><span><strong>The reply returns:</strong> the website's response arrives at your public IP, the NAT table maps it back to your phone's private IP, and the page renders — all in tens of milliseconds.</span></li>
+        </ol>
+        <div class="callout">💡 <strong>Exam-style summary:</strong> DNS resolves the name → the gateway routes the packet → NAT translates the address → the ONT converts electricity to light → the BNG authenticates and polices the session. Any step failing produces a different, diagnosable symptom.</div>
+      </section>
+
+      <div id="quiz-mod2"></div>
+    </div>
+
+    <!-- =================================================================
+         VIEW 3: MODULE 3 – FTTH CUSTOMER CONNECTION MODES
+         ================================================================= -->
+    <div id="view-mod3" class="view-panel">
+      <div class="hero">
+        <span class="hero-badge">Module 03 · Networking Intern Reference</span>
+        <h1>FTTH Customer Connection Modes</h1>
+        <p>Bridge, NAT/Router, PPPoE, and IPoE — four ways a customer connection can be provisioned and how to tell them apart.</p>
+      </div>
+
+      <section class="section-block">
+        <div class="section-head"><span class="sec-num">•</span><h2>Key Terms First</h2></div>
+        <div class="card-grid-3">
+          <div class="panel-card" data-study="internet"><div class="card-top"><span class="card-icon">🌐</span><div><h3>WAN IP</h3></div></div><p>Public-facing address the router uses to reach the internet.</p></div>
+          <div class="panel-card" data-study="customer-router"><div class="card-top"><span class="card-icon">🏠</span><div><h3>LAN IP</h3></div></div><p>Private address a device gets inside the home network.</p></div>
+          <div class="panel-card" data-study="dhcp"><div class="card-top"><span class="card-icon">🔢</span><div><h3>DHCP</h3></div></div><p>Auto-assigns an IP address so no one sets it by hand.</p></div>
+          <div class="panel-card" data-study="nat"><div class="card-top"><span class="card-icon">🔄</span><div><h3>NAT</h3></div></div><p>Lets many private LAN devices share one public WAN IP.</p></div>
+          <div class="panel-card" data-study="pppoe"><div class="card-top"><span class="card-icon">🔑</span><div><h3>PPPoE</h3></div></div><p>A login session (username/password) needed to get online.</p></div>
+          <div class="panel-card" data-study="ipoe"><div class="card-top"><span class="card-icon">📶</span><div><h3>IPoE</h3></div></div><p>Gets IP connectivity directly over Ethernet — no login session.</p></div>
+        </div>
+      </section>
+
+      <section class="section-block">
+        <div class="section-head"><span class="sec-num">1</span><h2>Bridge Mode vs. NAT/Router Mode</h2></div>
+        <div class="card-grid-2">
+          <div class="surface-card">
+            <h3 style="margin:0 0 6px;">1. Bridge Mode</h3>
+            <p class="text-sub" style="font-size:13px; margin:0 0 12px;">The ONT is transparent — it passes traffic untouched while the customer router does routing &amp; NAT.</p>
+            <div class="diagram-canvas mb-3">
+              <div class="flow-row">
+                <div class="flow-node"><span class="ic">🌐</span><b>Internet</b></div><div class="flow-arrow">→</div>
+                <div class="flow-node" data-study="ont"><span class="ic">📶</span><b>ONT</b><span>(Bridge)</span></div><div class="flow-arrow">→</div>
+                <div class="flow-node hi-teal" data-study="customer-router"><span class="ic">🏠</span><b>Cust. Router</b><span>Routing + NAT</span></div>
+              </div>
+            </div>
+            <p style="font-size:12.5px; margin:0; color:var(--sub);"><strong>Use case:</strong> Business or advanced users bringing their own router/firewall.</p>
+          </div>
+
+          <div class="surface-card">
+            <h3 style="margin:0 0 6px;">2. NAT / Router Mode</h3>
+            <p class="text-sub" style="font-size:13px; margin:0 0 12px;">Combo ONT/router handles PPPoE/DHCP, routing, NAT, and home Wi-Fi directly.</p>
+            <div class="diagram-canvas mb-3">
+              <div class="flow-row">
+                <div class="flow-node"><span class="ic">🌐</span><b>Internet</b></div><div class="flow-arrow">→</div>
+                <div class="flow-node hi-navy" data-study="ont"><span class="ic">📶</span><b>ONT/Router</b><span>NAT + DHCP</span></div><div class="flow-arrow">→</div>
+                <div class="flow-node" data-study="devices"><span class="ic">💻</span><b>Devices</b><span>Private IPs</span></div>
+              </div>
+            </div>
+            <p style="font-size:12.5px; margin:0; color:var(--sub);"><strong>Use case:</strong> Standard plug-and-play ISP-managed residential installs.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section-block">
+        <div class="section-head"><span class="sec-num">2</span><h2>PPPoE vs. IPoE</h2></div>
+        <div class="card-grid-2">
+          <div class="surface-card">
+            <h3 style="margin:0 0 6px;">3. PPPoE</h3>
+            <p class="text-sub" style="font-size:13px; margin:0 0 12px;">Login-based connection requiring username &amp; password at the BNG/BRAS.</p>
+            <div class="diagram-canvas mb-3">
+              <div class="flow-row">
+                <div class="flow-node" data-study="customer-router"><span class="ic">🏠</span><b>Cust. Router</b><span>Sends login</span></div><div class="flow-arrow">→</div>
+                <div class="flow-node hi-navy" data-study="bng"><span class="ic">🛡️</span><b>BNG/BRAS</b><span>Session + IP</span></div><div class="flow-arrow">→</div>
+                <div class="flow-node"><span class="ic">🌐</span><b>Internet</b></div>
+              </div>
+            </div>
+            <p style="font-size:12.5px; margin:0; color:var(--sub);"><strong>Login required?</strong> <span class="badge-pill bad">Yes — Required</span></p>
+          </div>
+
+          <div class="surface-card">
+            <h3 style="margin:0 0 6px;">4. IPoE</h3>
+            <p class="text-sub" style="font-size:13px; margin:0 0 12px;">No login screen — granted automatically over Ethernet via DHCP or Static IP.</p>
+            <div class="diagram-canvas mb-3">
+              <div class="flow-row">
+                <div class="flow-node" data-study="customer-router"><span class="ic">🏠</span><b>Cust. Router</b><span>DHCP/Static</span></div><div class="flow-arrow">→</div>
+                <div class="flow-node hi-teal" data-study="ipoe"><span class="ic">🔀</span><b>BNG / Agg</b><span>Direct IP</span></div><div class="flow-arrow">→</div>
+                <div class="flow-node"><span class="ic">🌐</span><b>Internet</b></div>
+              </div>
+            </div>
+            <p style="font-size:12.5px; margin:0; color:var(--sub);"><strong>Login required?</strong> <span class="badge-pill good">No — Line/MAC-based</span></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section-block">
+        <div class="section-head"><span class="sec-num">3</span><h2>Comparison at a Glance</h2></div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Mode</th><th>IP Address From</th><th>Authentication At</th><th>NAT At</th><th>Login Required?</th><th>Typical Use</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Bridge</strong></td><td>Customer router</td><td>Customer router (if PPPoE)</td><td>Customer router</td><td><span class="badge-pill warn">Depends</span></td><td>Advanced / business users</td></tr>
+              <tr><td><strong>NAT / Router</strong></td><td>ONT/router</td><td>ONT/router (pre-set)</td><td>ONT/router</td><td><span class="badge-pill warn">Pre-configured</span></td><td>Standard residential</td></tr>
+              <tr><td><strong>PPPoE</strong></td><td>BNG/BRAS</td><td>BNG/BRAS</td><td>Customer router</td><td><span class="badge-pill bad">Yes</span></td><td>Per-customer billing/control</td></tr>
+              <tr><td><strong>IPoE</strong></td><td>DHCP / Static</td><td>None (line/MAC-based)</td><td>Customer router</td><td><span class="badge-pill good">No</span></td><td>Fast setup, IPTV, newer FTTH</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="section-block">
+        <div class="section-head"><span class="sec-num">4</span><h2>Textbook Guide: Which Mode Should You Choose?</h2></div>
+        <p class="section-sub">A decision framework, the way it appears in ISP provisioning manuals.</p>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>If the customer…</th><th>Provision this mode</th><th>Why (Textbook Reason)</th></tr></thead>
+            <tbody>
+              <tr><td>Is a normal household using the ISP's combo ONT/router</td><td><strong>NAT / Router Mode</strong></td><td>Zero-touch for the customer; ISP pre-loads PPPoE credentials and Wi-Fi defaults.</td></tr>
+              <tr><td>Owns a business firewall / prefers their own router</td><td><strong>Bridge Mode + PPPoE on their router</strong></td><td>ONT stays transparent so the customer device holds the public session and full control.</td></tr>
+              <tr><td>Needs IPTV set-top boxes or fast activation at scale</td><td><strong>IPoE (DHCP)</strong></td><td>No per-user login to configure; devices come online as soon as the line is authorized.</td></tr>
+              <tr><td>Needs port forwarding, CCTV, or hosting (no CGNAT)</td><td>Any mode + <strong>Static Public IP</strong></td><td>Inbound connections require a routable public address, not a shared CGNAT pool IP.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout">💡 <strong>Rule of thumb:</strong> PPPoE gives the ISP per-customer control and billing hooks; IPoE gives simpler, faster activation; Bridge Mode shifts intelligence into customer-owned equipment. The choice is a business and support decision as much as a technical one.</div>
+      </section>
+
+      <div id="quiz-mod3"></div>
+    </div>
+
+    <!-- =================================================================
+         VIEW 4: MODULE 4 – PPPoE IN FTTH
+         ================================================================= -->
+    <div id="view-mod4" class="view-panel">
+      <div class="hero">
+        <span class="hero-badge">Module 04 · Networking Intern Reference</span>
+        <h1>PPPoE in FTTH</h1>
+        <p>How Customer Login Works — the journey a username and password take before a home gets internet access.</p>
+      </div>
+
+      <section class="section-block">
+        <div class="section-head"><span class="sec-num">1</span><h2>Who's Involved</h2></div>
+        <div class="diagram-canvas">
+          <div class="flow-row">
+            <div class="flow-node" data-study="customer-router"><span class="ic">🏠</span><b>Cust. Router</b><span>Sends login</span></div><div class="flow-arrow">→</div>
+            <div class="flow-node" data-study="ont"><span class="ic">📶</span><b>ONT</b><span>Light ↔ data</span></div><div class="flow-arrow">→</div>
+            <div class="flow-node" data-study="olt"><span class="ic">📡</span><b>OLT</b><span>Collects homes</span></div><div class="flow-arrow">→</div>
+            <div class="flow-node" data-study="agg-switch"><span class="ic">🔀</span><b>Agg. Switch</b><span>Forwards</span></div><div class="flow-arrow">→</div>
+            <div class="flow-node hi-navy" data-study="bng"><span class="ic">🛡️</span><b>BNG/BRAS</b><span>Manages session</span></div><div class="flow-arrow">→</div>
+            <div class="flow-node hi-teal" data-study="radius"><span class="ic">🔑</span><b>Auth Server</b><span>Checks RADIUS</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section-block">
+        <div class="section-head"><span class="sec-num">2</span><h2>Step by Step</h2></div>
+        <ol class="steps-list">
+          <li><span class="step-num">1</span><span><strong>Discovery (PADI / PADO):</strong> Router broadcasts asking if any BNG offers PPPoE; BNG replies and they agree to talk.</span></li>
+          <li><span class="step-num">2</span><span><strong>Username &amp; Password Sent:</strong> Router sends credentials up through ONT → OLT → Agg. Switch to the BNG/BRAS.</span></li>
+          <li><span class="step-num">3</span><span><strong>Authentication Check:</strong> BNG/BRAS forwards credentials to the RADIUS Authentication Server to check customer records.</span></li>
+          <li><span class="step-num">4</span><span><strong>Accept or Reject:</strong> Auth Server replies valid/invalid and attaches the customer's speed plan profile.</span></li>
+          <li><span class="step-num">5</span><span><strong>Session Established:</strong> BNG/BRAS and router open a unique, tracked PPPoE session.</span></li>
+          <li><span class="step-num">6</span><span><strong>IP Address Assigned:</strong> BNG/BRAS hands the router a unique WAN IP address.</span></li>
+          <li><span class="step-num">7</span><span><strong>Customer Online:</strong> Traffic flows normally — browsing, streaming, and calls work.</span></li>
+        </ol>
+      </section>
+
+      <section class="section-block">
+        <div class="section-head"><span class="sec-num">3</span><h2>Simple Example: Priya in Kathmandu</h2></div>
+        <div class="callout" style="font-size:13.5px;">
+          <h3 style="margin:0 0 10px;">🧑 Meet Priya — a new FTTH customer in Kathmandu</h3>
+          <p style="margin:0 0 6px;"><strong>1. Router:</strong> Powers on and sends a PPPoE request through her ONT and the ISP's OLT.</p>
+          <p style="margin:0 0 6px;"><strong>2. Router:</strong> Sends her login: <span class="mono">priya.sharma@ispnet</span> / <span class="mono">••••••••</span></p>
+          <p style="margin:0 0 6px;"><strong>3. BNG/BRAS:</strong> Receives the credentials and forwards them to the RADIUS Auth Server.</p>
+          <p style="margin:0 0 6px;"><strong>4. Auth Server:</strong> Confirms Priya's account is active and on the <strong>"100 Mbps Home"</strong> plan.</p>
+          <p style="margin:0 0 6px;"><strong>5. BNG/BRAS:</strong> Opens a PPPoE session and assigns IP <span class="mono">103.10.24.187</span>.</p>
+          <p style="margin:0;"><strong>6. Router:</strong> Priya's devices go online within seconds.</p>
+        </div>
+      </section>
+
+      <section class="section-block">
+        <div class="section-head"><span class="sec-num">4</span><h2>Key Terms Recap</h2></div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Term</th><th>In Plain Words</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Authentication</strong></td><td>Proving who you are with a username and password before getting access.</td></tr>
+              <tr><td><strong>Session Establishment</strong></td><td>Opening a private, tracked connection between the router and BNG/BRAS after login succeeds.</td></tr>
+              <tr><td><strong>IP Assignment</strong></td><td>Giving the router a unique address so return data knows where to be delivered.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <div id="quiz-mod4"></div>
+    </div>
+
+    <!-- =================================================================
+         VIEW 5: MODULE 5 – BNG / BRAS EXPLAINED FOR BEGINNERS
+         ================================================================= -->
+    <div id="view-mod5" class="view-panel">
+      <div class="hero">
+        <span class="hero-badge">Module 05 · Networking Intern Reference</span>
+        <h1>BNG/BRAS Explained for Beginners</h1>
+        <p>The gatekeeper device that sits between the ISP's core network and every customer's fiber connection.</p>
+      </div>
+
+      <section class="section-block">
+        <div class="section-head"><span class="sec-num">1</span><h2>Where It Sits</h2></div>
+        <div class="diagram-canvas">
+          <div class="flow-row">
+            <div class="flow-node" data-study="core-router"><span class="ic">🌐</span><b>Core Router</b><span>Connects to internet</span></div><div class="flow-arrow">→</div>
+            <div class="flow-node hi-navy" data-study="bng"><span class="ic">🛡️</span><b>BNG/BRAS</b><span>Checks &amp; manages</span></div><div class="flow-arrow">→</div>
+            <div class="flow-node" data-study="agg-switch"><span class="ic">🔀</span><b>Aggregation Net</b><span>OLTs &amp; customers</span></div>
+          </div>
+        </div>
+        <div class="dirbar down"><strong>⬇ Download</strong><span>Core Router → BNG/BRAS → Aggregation Network → customer</span></div>
+        <div class="dirbar up"><strong>⬆ Upload</strong><span>Customer → Aggregation Network → BNG/BRAS → Core Router</span></div>
+      </section>
+
+      <section class="section-block">
+        <div class="section-head"><span class="sec-num">2</span><h2>Four Main Functions</h2></div>
+        <div class="card-grid">
+          <div class="panel-card" data-study="radius"><div class="card-top"><span class="card-icon">🔑</span><div><h3>Customer Authentication</h3><span class="card-tag">Who are you?</span></div></div><p>Checks username and password before letting the customer online — like a security guard checking ID.</p></div>
+          <div class="panel-card" data-study="dhcp"><div class="card-top"><span class="card-icon">🔢</span><div><h3>IP Address Assignment</h3><span class="card-tag">Your address</span></div></div><p>Once approved, gives the router a unique IP address so data knows where to go.</p></div>
+          <div class="panel-card" data-study="bng"><div class="card-top"><span class="card-icon">⚖️</span><div><h3>Bandwidth Control</h3><span class="card-tag">Your speed limit</span></div></div><p>Caps each customer strictly at the plan they pay for (e.g. 50 Mbps vs. 200 Mbps).</p></div>
+          <div class="panel-card" data-study="vlan"><div class="card-top"><span class="card-icon">🚦</span><div><h3>Traffic Management</h3><span class="card-tag">Keeping order</span></div></div><p>Separates and prioritizes every household's traffic so heavy users don't disrupt neighbors.</p></div>
+        </div>
+      </section>
+
+      <section class="section-block">
+        <div class="section-head"><span class="sec-num">3</span><h2>Simple Example: Sunita (80 Mbps Home)</h2></div>
+        <ol class="steps-list">
+          <li><span class="step-num">1</span><span><strong>Login request:</strong> Sunita's router sends her PPPoE credentials toward the BNG/BRAS. <em>(Authentication)</em></span></li>
+          <li><span class="step-num">2</span><span><strong>Identity confirmed:</strong> BNG/BRAS verifies details and finds her <strong>"80 Mbps Home"</strong> plan. <em>(Auth + Bandwidth)</em></span></li>
+          <li><span class="step-num">3</span><span><strong>Address given:</strong> Assigns her router <span class="mono">103.10.45.62</span>. <em>(IP Assignment)</em></span></li>
+          <li><span class="step-num">4</span><span><strong>Speed applied:</strong> Enforces the 80 Mbps cap even at peak hours. <em>(Bandwidth Control)</em></span></li>
+          <li><span class="step-num">5</span><span><strong>Traffic kept separate:</strong> Isolates Sunita's stream from every other customer on the aggregation network. <em>(Traffic Mgmt)</em></span></li>
+        </ol>
+      </section>
+
+      <div id="quiz-mod5"></div>
+    </div>
+
+    <!-- =================================================================
+         VIEW 6: MODULE 6 – DHCP, DNS, NAT & ROUTER/BRIDGE MODES
+         ================================================================= -->
+    <div id="view-mod6" class="view-panel">
+      <div class="hero">
+        <span class="hero-badge">Module 06 · Hardware &amp; Protocols</span>
+        <h1>DHCP, DNS, NAT &amp; Router/Bridge Modes</h1>
+        <p>Core IP services that turn a raw link into working internet — DORA lease flow, DNS lookups, NAT/CGNAT, and eliminating Double-NAT.</p>
+      </div>
+
+      <section class="section-block">
+        <div class="section-head"><span class="sec-num teal">1</span><h2>DHCP (DORA) Lease Flow</h2></div>
+        <p class="section-sub">How a device automatically gets its IP, subnet mask, gateway, and DNS.</p>
+        <div class="diagram-canvas">
+          <div class="flow-row">
+            <div class="flow-node" data-study="dhcp"><span class="ic">📣</span><b>1. Discover</b><span>Client broadcasts</span></div><div class="flow-arrow">→</div>
+            <div class="flow-node hi-navy" data-study="dhcp"><span class="ic">📩</span><b>2. Offer</b><span>Server offers IP</span></div><div class="flow-arrow">→</div>
+            <div class="flow-node" data-study="dhcp"><span class="ic">🙋</span><b>3. Request</b><span>Client accepts</span></div><div class="flow-arrow">→</div>
+            <div class="flow-node hi-teal" data-study="dhcp"><span class="ic">✅</span><b>4. Acknowledge</b><span>Lease confirmed</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section-block">
+        <div class="section-head"><span class="sec-num teal">2</span><h2>DNS Resolution Chain</h2></div>
+        <p class="section-sub">Translating human domain names into numeric IP addresses.</p>
+        <div class="diagram-canvas">
+          <div class="flow-row">
+            <div class="flow-node" data-study="devices"><span class="ic">💻</span><b>Browser</b><span>example.com?</span></div><div class="flow-arrow">→</div>
+            <div class="flow-node hi-navy" data-study="dns"><span class="ic">🔁</span><b>Resolver</b><span>ISP / 8.8.8.8</span></div><div class="flow-arrow">→</div>
+            <div class="flow-node" data-study="dns"><span class="ic">🌳</span><b>Root &amp; TLD</b><span>.com referral</span></div><div class="flow-arrow">→</div>
+            <div class="flow-node hi-teal" data-study="dns"><span class="ic">📘</span><b>Authoritative NS</b><span>Returns IP</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section-block">
+        <div class="section-head"><span class="sec-num teal">3</span><h2>NAT, CGNAT &amp; Double-NAT</h2></div>
+        <div class="card-grid-3">
+          <div class="panel-card" data-study="nat"><div class="card-top"><span class="card-icon">🔄</span><div><h3>Router NAT Table</h3><span class="card-tag">IP:Port Tracking</span></div></div><p>Maps many private LAN devices (192.168.1.x) onto one public WAN IP by tracking unique port numbers.</p></div>
+          <div class="panel-card" data-study="cgnat"><div class="card-top"><span class="card-icon">🏢</span><div><h3>CGNAT</h3><span class="card-tag">100.64.0.0/10</span></div></div><p>ISP-level shared IPv4 pool. Breaks inbound CCTV/gaming port forwarding unless assigned a Static Public IP.</p></div>
+          <div class="panel-card" data-study="customer-router"><div class="card-top"><span class="card-icon">⚠️</span><div><h3>Avoid Double-NAT</h3><span class="card-tag">Bridge / AP Mode</span></div></div><p>Two routers doing NAT in series break port forwarding &amp; VPNs. Set the ONT to Bridge Mode or 2nd router to AP Mode.</p></div>
+        </div>
+      </section>
+
+      <div id="quiz-mod6"></div>
+    </div>
+
+    <!-- =================================================================
+         VIEW 7: MODULE 7 – SFP MODULES EXPLAINED (FULL SVG CATALOG)
+         ================================================================= -->
+    <div id="view-mod7" class="view-panel">
+      <div class="hero">
+        <span class="hero-badge">Module 07 · Hardware &amp; Transceivers</span>
+        <h1>SFP Modules Explained (Global Catalog)</h1>
+        <p>Physical inline SVG hardware illustrations covering every major SFP/optical transceiver from 1G to 800G, BiDi, CWDM/DWDM, PON OLT SFPs, DAC/AOC, and legacy GBIC/XFP.</p>
+      </div>
+
+      <section class="section-block">
+        <div class="section-head"><span class="sec-num teal">1</span><h2>Complete Transceiver Visual Catalog</h2></div>
+        <p class="section-sub">Tap any module card to view its full explanation, wavelength, and intern tips.</p>
+        <div class="transceiver-grid">
+
+          <div class="transceiver-card" data-study="sfp-sx">
+            <div class="svg-frame">
+              <svg viewBox="0 0 260 95" role="img" aria-label="1000BASE-SX SFP with black bail latch">
+                <rect x="18" y="30" width="16" height="36" rx="2" fill="#d97706"/>
+                <rect x="34" y="22" width="150" height="52" rx="4" fill="#94a3b8" stroke="#475569" stroke-width="2"/>
+                <rect x="46" y="31" width="96" height="34" rx="2" fill="#e2e8f0" stroke="#64748b" stroke-width="1"/>
+                <text x="94" y="46" font-size="9.5" font-weight="800" text-anchor="middle" fill="#0f172a" font-family="monospace">1G SFP-SX</text>
+                <text x="94" y="58" font-size="8" text-anchor="middle" fill="#334155" font-family="monospace">850nm MM · 550m</text>
+                <rect x="184" y="22" width="38" height="52" rx="3" fill="#334155" stroke="#1e293b" stroke-width="1.5"/>
+                <rect x="190" y="29" width="24" height="16" rx="2" fill="#0f172a"/>
+                <rect x="190" y="51" width="24" height="16" rx="2" fill="#0f172a"/>
+                <circle cx="202" cy="37" r="3" fill="#e2e8f0"/>
+                <circle cx="202" cy="59" r="3" fill="#e2e8f0"/>
+                <path d="M180 18 L228 18 L228 78 L180 78" fill="none" stroke="#111827" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+                <text x="236" y="51" font-size="8" font-weight="700" fill="currentColor" font-family="sans-serif">LC</text>
+              </svg>
+            </div>
+            <div class="tc-meta"><h3>1000BASE-SX (SFP 1G)</h3><span class="latch-pill"><i class="latch-dot" style="background:#111827;"></i>Black</span></div>
+            <div class="tc-specs"><span>850 nm</span><span>MMF OM2/OM3</span><span>550 m</span><span>Duplex LC</span></div>
+            <p class="text-sub" style="font-size:12.5px; margin:0;">Short-range 1G transceiver for inside-rack and campus multimode fiber links.</p>
+          </div>
+
+          <div class="transceiver-card" data-study="sfp-lx">
+            <div class="svg-frame">
+              <svg viewBox="0 0 260 95" role="img" aria-label="1000BASE-LX SFP with blue bail latch">
+                <rect x="18" y="30" width="16" height="36" rx="2" fill="#d97706"/>
+                <rect x="34" y="22" width="150" height="52" rx="4" fill="#94a3b8" stroke="#475569" stroke-width="2"/>
+                <rect x="46" y="31" width="96" height="34" rx="2" fill="#e2e8f0" stroke="#64748b" stroke-width="1"/>
+                <text x="94" y="46" font-size="9.5" font-weight="800" text-anchor="middle" fill="#0f172a" font-family="monospace">1G SFP-LX</text>
+                <text x="94" y="58" font-size="8" text-anchor="middle" fill="#334155" font-family="monospace">1310nm SM · 10km</text>
+                <rect x="184" y="22" width="38" height="52" rx="3" fill="#334155" stroke="#1e293b" stroke-width="1.5"/>
+                <rect x="190" y="29" width="24" height="16" rx="2" fill="#0f172a"/>
+                <rect x="190" y="51" width="24" height="16" rx="2" fill="#0f172a"/>
+                <circle cx="202" cy="37" r="3" fill="#e2e8f0"/>
+                <circle cx="202" cy="59" r="3" fill="#e2e8f0"/>
+                <path d="M180 18 L228 18 L228 78 L180 78" fill="none" stroke="#2563eb" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+                <text x="236" y="51" font-size="8" font-weight="700" fill="currentColor" font-family="sans-serif">LC</text>
+              </svg>
+            </div>
+            <div class="tc-meta"><h3>1000BASE-LX/LH (SFP 1G)</h3><span class="latch-pill"><i class="latch-dot" style="background:#2563eb;"></i>Blue</span></div>
+            <div class="tc-specs"><span>1310 nm</span><span>SMF OS2</span><span>10 km</span><span>Duplex LC</span></div>
+            <p class="text-sub" style="font-size:12.5px; margin:0;">Workhorse 1G single-mode fiber module for metro uplinks and customer drops.</p>
+          </div>
+
+          <div class="transceiver-card" data-study="sfp-zx">
+            <div class="svg-frame">
+              <svg viewBox="0 0 260 95" role="img" aria-label="1000BASE-ZX SFP with green bail latch">
+                <rect x="18" y="30" width="16" height="36" rx="2" fill="#d97706"/>
+                <rect x="34" y="22" width="150" height="52" rx="4" fill="#94a3b8" stroke="#475569" stroke-width="2"/>
+                <rect x="46" y="31" width="96" height="34" rx="2" fill="#e2e8f0" stroke="#64748b" stroke-width="1"/>
+                <text x="94" y="46" font-size="9.5" font-weight="800" text-anchor="middle" fill="#0f172a" font-family="monospace">1G SFP-ZX</text>
+                <text x="94" y="58" font-size="8" text-anchor="middle" fill="#334155" font-family="monospace">1550nm SM · 80km</text>
+                <rect x="184" y="22" width="38" height="52" rx="3" fill="#334155" stroke="#1e293b" stroke-width="1.5"/>
+                <rect x="190" y="29" width="24" height="16" rx="2" fill="#0f172a"/>
+                <rect x="190" y="51" width="24" height="16" rx="2" fill="#0f172a"/>
+                <circle cx="202" cy="37" r="3" fill="#facc15"/>
+                <circle cx="202" cy="59" r="3" fill="#facc15"/>
+                <path d="M180 18 L228 18 L228 78 L180 78" fill="none" stroke="#16a34a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+                <text x="236" y="51" font-size="8" font-weight="700" fill="currentColor" font-family="sans-serif">LC</text>
+              </svg>
+            </div>
+            <div class="tc-meta"><h3>1000BASE-ZX (SFP 1G)</h3><span class="latch-pill"><i class="latch-dot" style="background:#16a34a;"></i>Green/Yellow</span></div>
+            <div class="tc-specs"><span>1550 nm</span><span>SMF OS2</span><span>80 km</span><span>Duplex LC</span></div>
+            <p class="text-sub" style="font-size:12.5px; margin:0;">Extended long-haul laser module for inter-city and backbone fiber rings.</p>
+          </div>
+
+          <div class="transceiver-card" data-study="sfp-copper">
+            <div class="svg-frame">
+              <svg viewBox="0 0 260 95" role="img" aria-label="Copper RJ45 1000BASE-T SFP">
+                <rect x="18" y="30" width="16" height="36" rx="2" fill="#d97706"/>
+                <rect x="34" y="22" width="142" height="52" rx="4" fill="#cbd5e1" stroke="#475569" stroke-width="2"/>
+                <rect x="46" y="31" width="90" height="34" rx="2" fill="#f1f5f9" stroke="#64748b" stroke-width="1"/>
+                <text x="91" y="46" font-size="9" font-weight="800" text-anchor="middle" fill="#0f172a" font-family="monospace">1G / 10G-T</text>
+                <text x="91" y="58" font-size="8" text-anchor="middle" fill="#334155" font-family="monospace">RJ45 · Copper</text>
+                <rect x="176" y="18" width="52" height="60" rx="3" fill="#94a3b8" stroke="#334155" stroke-width="2"/>
+                <rect x="186" y="28" width="32" height="36" rx="2" fill="#1e293b"/>
+                <rect x="194" y="64" width="16" height="6" fill="#1e293b"/>
+                <line x1="192" y1="31" x2="192" y2="39" stroke="#f59e0b" stroke-width="1.5"/>
+                <line x1="197" y1="31" x2="197" y2="39" stroke="#f59e0b" stroke-width="1.5"/>
+                <line x1="202" y1="31" x2="202" y2="39" stroke="#f59e0b" stroke-width="1.5"/>
+                <line x1="207" y1="31" x2="207" y2="39" stroke="#f59e0b" stroke-width="1.5"/>
+                <line x1="212" y1="31" x2="212" y2="39" stroke="#f59e0b" stroke-width="1.5"/>
+                <text x="235" y="51" font-size="7.5" font-weight="700" fill="currentColor" font-family="sans-serif">RJ45</text>
+              </svg>
+            </div>
+            <div class="tc-meta"><h3>Copper SFP (1000BASE-T)</h3><span class="latch-pill"><i class="latch-dot" style="background:#94a3b8;"></i>Metal</span></div>
+            <div class="tc-specs"><span>Cat5e/6/6a</span><span>30–100 m</span><span>1G / 10G</span><span>RJ45</span></div>
+            <p class="text-sub" style="font-size:12.5px; margin:0;">Turns an optical SFP/SFP+ cage into a standard Ethernet RJ45 copper port.</p>
+          </div>
+
+          <div class="transceiver-card" data-study="sfp-bidi">
+            <div class="svg-frame">
+              <svg viewBox="0 0 260 95" role="img" aria-label="BiDi Single-Fiber Simplex LC SFP">
+                <rect x="18" y="30" width="16" height="36" rx="2" fill="#d97706"/>
+                <rect x="34" y="22" width="150" height="52" rx="4" fill="#94a3b8" stroke="#475569" stroke-width="2"/>
+                <rect x="46" y="31" width="98" height="34" rx="2" fill="#e2e8f0" stroke="#64748b" stroke-width="1"/>
+                <text x="95" y="45" font-size="9" font-weight="800" text-anchor="middle" fill="#0f172a" font-family="monospace">BiDi SFP</text>
+                <text x="95" y="57" font-size="7.5" text-anchor="middle" fill="#334155" font-family="monospace">TX1310 / RX1550</text>
+                <rect x="184" y="22" width="38" height="52" rx="3" fill="#334155" stroke="#1e293b" stroke-width="1.5"/>
+                <rect x="191" y="37" width="24" height="22" rx="2" fill="#0f172a"/>
+                <circle cx="203" cy="48" r="4" fill="#38bdf8"/>
+                <path d="M180 18 L228 18 L228 78 L180 78" fill="none" stroke="#eab308" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+                <text x="234" y="47" font-size="7.5" font-weight="700" fill="currentColor" font-family="sans-serif">1x</text>
+                <text x="234" y="56" font-size="7.5" font-weight="700" fill="currentColor" font-family="sans-serif">LC</text>
+              </svg>
+            </div>
+            <div class="tc-meta"><h3>BiDi SFP (Single-Fiber)</h3><span class="latch-pill"><i class="latch-dot" style="background:#eab308;"></i>Pair: Y / B</span></div>
+            <div class="tc-specs"><span>1310/1550</span><span>1 Strand</span><span>Simplex LC</span><span>10–40 km</span></div>
+            <p class="text-sub" style="font-size:12.5px; margin:0;">Sends TX &amp; RX on different wavelengths over one strand. Must be used in matched pairs.</p>
+          </div>
+
+          <div class="transceiver-card" data-study="sfp-cwdm">
+            <div class="svg-frame">
+              <svg viewBox="0 0 260 95" role="img" aria-label="CWDM DWDM SFP">
+                <rect x="18" y="30" width="16" height="36" rx="2" fill="#d97706"/>
+                <rect x="34" y="22" width="150" height="52" rx="4" fill="#94a3b8" stroke="#475569" stroke-width="2"/>
+                <rect x="46" y="31" width="98" height="34" rx="2" fill="#e2e8f0" stroke="#64748b" stroke-width="1"/>
+                <text x="95" y="45" font-size="9" font-weight="800" text-anchor="middle" fill="#0f172a" font-family="monospace">CWDM / DWDM</text>
+                <rect x="52" y="52" width="14" height="6" fill="#7c3aed"/>
+                <rect x="68" y="52" width="14" height="6" fill="#2563eb"/>
+                <rect x="84" y="52" width="14" height="6" fill="#16a34a"/>
+                <rect x="100" y="52" width="14" height="6" fill="#eab308"/>
+                <rect x="116" y="52" width="14" height="6" fill="#dc2626"/>
+                <rect x="184" y="22" width="38" height="52" rx="3" fill="#334155" stroke="#1e293b" stroke-width="1.5"/>
+                <rect x="190" y="29" width="24" height="16" rx="2" fill="#0f172a"/>
+                <rect x="190" y="51" width="24" height="16" rx="2" fill="#0f172a"/>
+                <path d="M180 18 L228 18 L228 78 L180 78" fill="none" stroke="#9333ea" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+                <text x="236" y="51" font-size="8" font-weight="700" fill="currentColor" font-family="sans-serif">LC</text>
+              </svg>
+            </div>
+            <div class="tc-meta"><h3>CWDM &amp; DWDM SFPs</h3><span class="latch-pill"><i class="latch-dot" style="background:#9333ea;"></i>λ Coded</span></div>
+            <div class="tc-specs"><span>1270–1610 nm</span><span>C-Band</span><span>MUX/DEMUX</span></div>
+            <p class="text-sub" style="font-size:12.5px; margin:0;">Multiplexes up to 18 (CWDM) or 80+ (DWDM) independent wavelengths on a single fiber.</p>
+          </div>
+
+          <div class="transceiver-card" data-study="sfp-gpon">
+            <div class="svg-frame">
+              <svg viewBox="0 0 260 95" role="img" aria-label="GPON OLT Class C+ SFP">
+                <rect x="18" y="30" width="16" height="36" rx="2" fill="#d97706"/>
+                <rect x="34" y="20" width="144" height="56" rx="4" fill="#64748b" stroke="#334155" stroke-width="2"/>
+                <line x1="48" y1="20" x2="48" y2="14" stroke="#475569" stroke-width="4"/>
+                <line x1="60" y1="20" x2="60" y2="14" stroke="#475569" stroke-width="4"/>
+                <line x1="72" y1="20" x2="72" y2="14" stroke="#475569" stroke-width="4"/>
+                <rect x="46" y="31" width="110" height="34" rx="2" fill="#e2e8f0" stroke="#475569" stroke-width="1"/>
+                <text x="101" y="45" font-size="9" font-weight="800" text-anchor="middle" fill="#0f172a" font-family="monospace">GPON OLT C+</text>
+                <text x="101" y="57" font-size="7.5" text-anchor="middle" fill="#334155" font-family="monospace">TX1490 / RX1310</text>
+                <rect x="178" y="18" width="46" height="60" rx="3" fill="#2563eb" stroke="#1e3a8a" stroke-width="2"/>
+                <rect x="188" y="30" width="26" height="36" rx="2" fill="#0f172a"/>
+                <circle cx="201" cy="48" r="4.5" fill="#e2e8f0"/>
+                <text x="232" y="46" font-size="7.5" font-weight="700" fill="currentColor" font-family="sans-serif">SC/</text>
+                <text x="232" y="56" font-size="7.5" font-weight="700" fill="currentColor" font-family="sans-serif">UPC</text>
+              </svg>
+            </div>
+            <div class="tc-meta"><h3>PON OLT SFP (B+/C+/C++)</h3><span class="latch-pill"><i class="latch-dot" style="background:#2563eb;"></i>SC/UPC</span></div>
+            <div class="tc-specs"><span>GPON/EPON</span><span>XG(S)-PON</span><span>28–35 dB</span></div>
+            <p class="text-sub" style="font-size:12.5px; margin:0;">FTTH OLT module with SC/UPC port and cooling fins. Powers 1:32 / 1:64 passive splits.</p>
+          </div>
+
+          <div class="transceiver-card" data-study="sfp-sfpplus">
+            <div class="svg-frame">
+              <svg viewBox="0 0 260 95" role="img" aria-label="10G SFP+ LR">
+                <rect x="18" y="30" width="16" height="36" rx="2" fill="#d97706"/>
+                <rect x="34" y="22" width="150" height="52" rx="4" fill="#64748b" stroke="#334155" stroke-width="2"/>
+                <rect x="46" y="31" width="98" height="34" rx="2" fill="#0f172a"/>
+                <text x="95" y="46" font-size="9.5" font-weight="800" text-anchor="middle" fill="#38bdf8" font-family="monospace">10G SFP+ LR</text>
+                <text x="95" y="58" font-size="7.5" text-anchor="middle" fill="#cbd5e1" font-family="monospace">SR/LR/ER/ZR</text>
+                <rect x="184" y="22" width="38" height="52" rx="3" fill="#1e293b" stroke="#0f172a" stroke-width="1.5"/>
+                <rect x="190" y="29" width="24" height="16" rx="2" fill="#020617"/>
+                <rect x="190" y="51" width="24" height="16" rx="2" fill="#020617"/>
+                <path d="M180 18 L228 18 L228 78 L180 78" fill="none" stroke="#0ea5e9" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+                <text x="236" y="51" font-size="8" font-weight="700" fill="currentColor" font-family="sans-serif">LC</text>
+              </svg>
+            </div>
+            <div class="tc-meta"><h3>SFP+ (10G)</h3><span class="latch-pill"><i class="latch-dot" style="background:#0ea5e9;"></i>10G LR/SR</span></div>
+            <div class="tc-specs"><span>SR 300m</span><span>LR 10km</span><span>ER 40km</span><span>ZR 80km</span></div>
+            <p class="text-sub" style="font-size:12.5px; margin:0;">Standard OLT-to-Aggregation-Switch 10 Gbps uplink transceiver in the same size as 1G SFP.</p>
+          </div>
+
+          <div class="transceiver-card" data-study="sfp-sfp28">
+            <div class="svg-frame">
+              <svg viewBox="0 0 260 95" role="img" aria-label="25G SFP28">
+                <rect x="18" y="30" width="16" height="36" rx="2" fill="#d97706"/>
+                <rect x="34" y="22" width="150" height="52" rx="4" fill="#475569" stroke="#1e293b" stroke-width="2"/>
+                <rect x="46" y="31" width="98" height="34" rx="2" fill="#1e293b"/>
+                <text x="95" y="46" font-size="9.5" font-weight="800" text-anchor="middle" fill="#c084fc" font-family="monospace">25G SFP28</text>
+                <text x="95" y="58" font-size="7.5" text-anchor="middle" fill="#e2e8f0" font-family="monospace">25GbE / 5G Backhaul</text>
+                <rect x="184" y="22" width="38" height="52" rx="3" fill="#0f172a"/>
+                <rect x="190" y="29" width="24" height="16" rx="2" fill="#334155"/>
+                <rect x="190" y="51" width="24" height="16" rx="2" fill="#334155"/>
+                <path d="M180 18 L228 18 L228 78 L180 78" fill="none" stroke="#9333ea" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+                <text x="236" y="51" font-size="8" font-weight="700" fill="currentColor" font-family="sans-serif">LC</text>
+              </svg>
+            </div>
+            <div class="tc-meta"><h3>SFP28 (25G)</h3><span class="latch-pill"><i class="latch-dot" style="background:#9333ea;"></i>25G</span></div>
+            <div class="tc-specs"><span>25 Gbps</span><span>SR 100m</span><span>LR 10km</span><span>Duplex LC</span></div>
+            <p class="text-sub" style="font-size:12.5px; margin:0;">Same compact footprint as SFP+, running 2.5× faster for modern server &amp; 5G mobile transport.</p>
+          </div>
+
+          <div class="transceiver-card" data-study="sfp-qsfp">
+            <div class="svg-frame">
+              <svg viewBox="0 0 260 95" role="img" aria-label="QSFP+ 40G / QSFP28 100G">
+                <rect x="14" y="20" width="18" height="56" rx="2" fill="#d97706"/>
+                <rect x="32" y="14" width="150" height="68" rx="5" fill="#64748b" stroke="#334155" stroke-width="2"/>
+                <rect x="44" y="24" width="102" height="48" rx="3" fill="#0f172a"/>
+                <text x="95" y="45" font-size="9.5" font-weight="800" text-anchor="middle" fill="#2dd4bf" font-family="monospace">QSFP+ / QSFP28</text>
+                <text x="95" y="59" font-size="8" text-anchor="middle" fill="#cbd5e1" font-family="monospace">40G / 100G · 4-Lane</text>
+                <rect x="182" y="14" width="42" height="68" rx="3" fill="#1e293b"/>
+                <rect x="189" y="34" width="28" height="28" rx="2" fill="#020617" stroke="#0ea5e9" stroke-width="1.5"/>
+                <rect x="193" y="45" width="20" height="6" fill="#0ea5e9"/>
+                <path d="M178 10 L230 10 L230 86 L178 86" fill="none" stroke="#0d9488" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+                <text x="234" y="51" font-size="7.5" font-weight="700" fill="currentColor" font-family="sans-serif">MPO</text>
+              </svg>
+            </div>
+            <div class="tc-meta"><h3>QSFP+ (40G) &amp; QSFP28 (100G)</h3><span class="latch-pill"><i class="latch-dot" style="background:#0d9488;"></i>Quad</span></div>
+            <div class="tc-specs"><span>4×10G / 4×25G</span><span>MPO-12 / LC</span><span>100m–10km</span></div>
+            <p class="text-sub" style="font-size:12.5px; margin:0;">Wider 4-lane form factor used for core router uplinks, ISP spine switches, and peering.</p>
+          </div>
+
+          <div class="transceiver-card" data-study="sfp-osfp">
+            <div class="svg-frame">
+              <svg viewBox="0 0 260 95" role="img" aria-label="QSFP-DD / OSFP 400G-800G">
+                <rect x="12" y="20" width="16" height="56" rx="2" fill="#d97706"/>
+                <rect x="28" y="16" width="152" height="64" rx="5" fill="#334155" stroke="#0f172a" stroke-width="2"/>
+                <line x1="40" y1="16" x2="40" y2="9" stroke="#475569" stroke-width="4"/>
+                <line x1="56" y1="16" x2="56" y2="9" stroke="#475569" stroke-width="4"/>
+                <line x1="72" y1="16" x2="72" y2="9" stroke="#475569" stroke-width="4"/>
+                <line x1="88" y1="16" x2="88" y2="9" stroke="#475569" stroke-width="4"/>
+                <line x1="104" y1="16" x2="104" y2="9" stroke="#475569" stroke-width="4"/>
+                <rect x="40" y="28" width="108" height="40" rx="3" fill="#020617"/>
+                <text x="94" y="45" font-size="9" font-weight="800" text-anchor="middle" fill="#fb923c" font-family="monospace">QSFP-DD / OSFP</text>
+                <text x="94" y="59" font-size="8" text-anchor="middle" fill="#e2e8f0" font-family="monospace">400G – 800G AI/DC</text>
+                <rect x="180" y="16" width="44" height="64" rx="3" fill="#0f172a"/>
+                <rect x="187" y="34" width="30" height="28" rx="2" fill="#1e293b" stroke="#fb923c" stroke-width="1.5"/>
+                <rect x="191" y="43" width="22" height="4" fill="#fb923c"/>
+                <rect x="191" y="50" width="22" height="4" fill="#fb923c"/>
+                <path d="M176 12 L230 12 L230 84 L176 84" fill="none" stroke="#ea580c" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+                <text x="234" y="51" font-size="7" font-weight="700" fill="currentColor" font-family="sans-serif">MPO</text>
+              </svg>
+            </div>
+            <div class="tc-meta"><h3>QSFP-DD / OSFP (400G–800G)</h3><span class="latch-pill"><i class="latch-dot" style="background:#ea580c;"></i>8-Lane</span></div>
+            <div class="tc-specs"><span>400G / 800G</span><span>Heatsink Fins</span><span>MPO-16/24</span></div>
+            <p class="text-sub" style="font-size:12.5px; margin:0;">High-density hyperscale &amp; AI cluster optics featuring integrated top cooling fins.</p>
+          </div>
+
+          <div class="transceiver-card" data-study="dac-aoc">
+            <div class="svg-frame">
+              <svg viewBox="0 0 260 95" role="img" aria-label="DAC and AOC Cable">
+                <rect x="12" y="31" width="54" height="34" rx="3" fill="#475569" stroke="#1e293b" stroke-width="2"/>
+                <text x="39" y="51" font-size="8" font-weight="800" text-anchor="middle" fill="#fff" font-family="monospace">SFP+</text>
+                <path d="M66 48 C100 20, 160 76, 194 48" fill="none" stroke="#0f172a" stroke-width="8" stroke-linecap="round"/>
+                <path d="M66 48 C100 20, 160 76, 194 48" fill="none" stroke="#38bdf8" stroke-width="3" stroke-dasharray="6 4"/>
+                <rect x="194" y="31" width="54" height="34" rx="3" fill="#475569" stroke="#1e293b" stroke-width="2"/>
+                <text x="221" y="51" font-size="8" font-weight="800" text-anchor="middle" fill="#fff" font-family="monospace">SFP+</text>
+                <text x="130" y="22" font-size="8.5" font-weight="700" text-anchor="middle" fill="currentColor" font-family="sans-serif">Fixed Transceiver-to-Transceiver Cable</text>
+              </svg>
+            </div>
+            <div class="tc-meta"><h3>DAC &amp; AOC Cables</h3><span class="latch-pill"><i class="latch-dot" style="background:#38bdf8;"></i>Twinax/Fiber</span></div>
+            <div class="tc-specs"><span>DAC 1–7 m</span><span>AOC 1–100 m</span><span>Low Latency</span></div>
+            <p class="text-sub" style="font-size:12.5px; margin:0;">Factory-terminated cables with permanently attached SFP+/QSFP ends for Top-of-Rack links.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section-block">
+        <div class="section-head"><span class="sec-num teal">2</span><h2>Physical Size Comparison: Legacy to Modern</h2></div>
+        <p class="section-sub">Relative physical width &amp; scale from legacy GBIC and XFP to compact SFP+ and wide QSFP/OSFP.</p>
+        <div class="diagram-canvas" data-study="legacy-gbic">
+          <div class="svg-frame tall" style="border:0; background:transparent; padding:4px;">
+            <svg viewBox="0 0 760 155" role="img" aria-label="Physical size comparison between GBIC, XFP, SFP+, QSFP28, and OSFP">
+              <rect x="20" y="34" width="110" height="72" rx="5" fill="#94a3b8" stroke="#334155" stroke-width="2"/>
+              <text x="75" y="66" font-size="11" font-weight="800" text-anchor="middle" fill="#0f172a" font-family="monospace">GBIC (Legacy)</text>
+              <text x="75" y="82" font-size="9" text-anchor="middle" fill="#334155" font-family="sans-serif">1G · SC Port</text>
+              <text x="75" y="128" font-size="10" font-weight="700" text-anchor="middle" fill="currentColor" font-family="sans-serif">30 mm wide</text>
+              <rect x="165" y="46" width="102" height="60" rx="4" fill="#64748b" stroke="#334155" stroke-width="2"/>
+              <text x="216" y="73" font-size="11" font-weight="800" text-anchor="middle" fill="#fff" font-family="monospace">XFP (Legacy)</text>
+              <text x="216" y="88" font-size="9" text-anchor="middle" fill="#e2e8f0" font-family="sans-serif">10G · LC Port</text>
+              <text x="216" y="128" font-size="10" font-weight="700" text-anchor="middle" fill="currentColor" font-family="sans-serif">18.4 mm wide</text>
+              <rect x="305" y="60" width="88" height="46" rx="4" fill="#1e7ac0" stroke="#0f3a5f" stroke-width="2"/>
+              <text x="349" y="81" font-size="10.5" font-weight="800" text-anchor="middle" fill="#fff" font-family="monospace">SFP / + / 28</text>
+              <text x="349" y="95" font-size="8.5" text-anchor="middle" fill="#e0f2fe" font-family="sans-serif">1G / 10G / 25G</text>
+              <text x="349" y="128" font-size="10" font-weight="700" text-anchor="middle" fill="currentColor" font-family="sans-serif">13.7 mm wide</text>
+              <rect x="435" y="50" width="128" height="56" rx="4" fill="#0b8f8a" stroke="#065f5b" stroke-width="2"/>
+              <text x="499" y="75" font-size="11" font-weight="800" text-anchor="middle" fill="#fff" font-family="monospace">QSFP+ / QSFP28</text>
+              <text x="499" y="90" font-size="9" text-anchor="middle" fill="#ccfbf1" font-family="sans-serif">40G / 100G · MPO</text>
+              <text x="499" y="128" font-size="10" font-weight="700" text-anchor="middle" fill="currentColor" font-family="sans-serif">18.35 mm wide</text>
+              <rect x="600" y="34" width="140" height="72" rx="5" fill="#ea580c" stroke="#9a3412" stroke-width="2"/>
+              <text x="670" y="66" font-size="11" font-weight="800" text-anchor="middle" fill="#fff" font-family="monospace">OSFP / QSFP-DD</text>
+              <text x="670" y="82" font-size="9" text-anchor="middle" fill="#ffedd5" font-family="sans-serif">400G / 800G</text>
+              <text x="670" y="128" font-size="10" font-weight="700" text-anchor="middle" fill="currentColor" font-family="sans-serif">22.6 mm wide</text>
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <section class="section-block">
+        <div class="section-head"><span class="sec-num teal">3</span><h2>Reach &amp; Wavelength Reference Table</h2></div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Code</th><th>Wavelength</th><th>Fiber Type</th><th>Typical Reach</th><th>Temp Grade</th><th>Diagnostics</th></tr></thead>
+            <tbody>
+              <tr><td><strong>SR / SX</strong></td><td class="mono">850 nm</td><td>MMF (OM3/OM4)</td><td>300–550 m</td><td>Commercial (0–70°C)</td><td>DDM / DOM</td></tr>
+              <tr><td><strong>LR / LX</strong></td><td class="mono">1310 nm</td><td>SMF (OS2)</td><td>10 km</td><td>Comm / Ind (−40 to 85°C)</td><td>DDM / DOM</td></tr>
+              <tr><td><strong>ER</strong></td><td class="mono">1550 nm</td><td>SMF (OS2)</td><td>40 km</td><td>Comm / Ind (−40 to 85°C)</td><td>DDM / DOM</td></tr>
+              <tr><td><strong>ZR / ZX</strong></td><td class="mono">1550 nm</td><td>SMF (OS2)</td><td>80 km</td><td>Comm / Ind (−40 to 85°C)</td><td>DDM / DOM</td></tr>
+              <tr><td><strong>GPON B+/C+</strong></td><td class="mono">TX 1490 / RX 1310</td><td>SMF (1 Strand)</td><td>20 km (28–32 dB)</td><td>Commercial (0–70°C)</td><td>OLT DOM</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout danger">⚠️ <strong>Laser Safety Warning:</strong> Never look directly into an active SFP port or unplugged fiber connector. Invisible infrared laser light (1310 / 1490 / 1550 nm) can permanently damage your eyes.</div>
+      </section>
+
+      <div id="quiz-mod7"></div>
+    </div>
+
+    <!-- =================================================================
+         VIEW 8: MODULE 8 – FIBER PATCH CORDS & MEDIA CONVERTERS
+         ================================================================= -->
+    <div id="view-mod8" class="view-panel">
+      <div class="hero">
+        <span class="hero-badge">Module 08 · Physical Layer Hardware</span>
+        <h1>Fiber Patch Cords, Connectors &amp; Media Converters</h1>
+        <p>Visual physical guide to every fiber connector end-face, UPC vs. APC polish rules, fiber jacket colors, and Ethernet-to-Fiber Media Converters.</p>
+      </div>
+
+      <section class="section-block">
+        <div class="section-head"><span class="sec-num teal">1</span><h2>SC/UPC (Blue) vs. SC/APC (Green) End-Face</h2></div>
+        <div class="card-grid-2">
+          <div class="transceiver-card" data-study="conn-sc-upc" style="border-left:4px solid #2563eb;">
+            <div class="svg-frame">
+              <svg viewBox="0 0 260 110" role="img" aria-label="SC/UPC blue flat polish fiber connector">
+                <rect x="20" y="34" width="60" height="42" rx="4" fill="#1e293b"/>
+                <rect x="80" y="24" width="84" height="62" rx="5" fill="#2563eb" stroke="#1e3a8a" stroke-width="2"/>
+                <text x="122" y="59" font-size="11" font-weight="800" text-anchor="middle" fill="#fff" font-family="monospace">SC/UPC</text>
+                <rect x="164" y="42" width="44" height="26" rx="2" fill="#e2e8f0" stroke="#64748b" stroke-width="1.5"/>
+                <line x1="208" y1="36" x2="208" y2="74" stroke="#0f172a" stroke-width="3"/>
+                <text x="232" y="58" font-size="9.5" font-weight="800" text-anchor="middle" fill="#2563eb" font-family="sans-serif">0° Flat</text>
+              </svg>
+            </div>
+            <h3 style="margin:0;">🔵 SC/UPC (Blue — Flat Polish)</h3>
+            <p class="text-sub" style="font-size:12.5px; margin:0;">0° domed/flat ferrule tip. Standard on Ethernet SFPs, switches, OLT ports, and data links.</p>
+          </div>
+          <div class="transceiver-card" data-study="conn-sc-apc" style="border-left:4px solid #16a34a;">
+            <div class="svg-frame">
+              <svg viewBox="0 0 260 110" role="img" aria-label="SC/APC green 8 degree angled polish fiber connector">
+                <rect x="20" y="34" width="60" height="42" rx="4" fill="#1e293b"/>
+                <rect x="80" y="24" width="84" height="62" rx="5" fill="#16a34a" stroke="#14532d" stroke-width="2"/>
+                <text x="122" y="59" font-size="11" font-weight="800" text-anchor="middle" fill="#fff" font-family="monospace">SC/APC</text>
+                <polygon points="164,42 204,42 214,68 164,68" fill="#e2e8f0" stroke="#64748b" stroke-width="1.5"/>
+                <line x1="204" y1="34" x2="218" y2="74" stroke="#14532d" stroke-width="3"/>
+                <text x="234" y="58" font-size="9.5" font-weight="800" text-anchor="middle" fill="#16a34a" font-family="sans-serif">8°</text>
+              </svg>
+            </div>
+            <h3 style="margin:0;">🟢 SC/APC (Green — 8° Angle)</h3>
+            <p class="text-sub" style="font-size:12.5px; margin:0;">Angled ferrule reflects stray light safely out of the core. Standard on FTTH ONT drop cables &amp; CATV.</p>
+          </div>
+        </div>
+        <div class="callout danger">🚫 <strong>Golden Rule:</strong> NEVER plug a <strong>green APC</strong> connector into a <strong>blue UPC</strong> port. The 8° angle mismatch causes heavy signal loss and scratches both ferrules.</div>
+      </section>
+
+      <section class="section-block">
+        <div class="section-head"><span class="sec-num teal">2</span><h2>All Common Fiber Connectors</h2></div>
+        <div class="card-grid-2">
+          <div class="transceiver-card" data-study="conn-lc">
+            <div class="svg-frame">
+              <svg viewBox="0 0 260 95" role="img" aria-label="LC Duplex fiber connector">
+                <rect x="20" y="24" width="110" height="20" rx="3" fill="#2563eb"/>
+                <rect x="20" y="50" width="110" height="20" rx="3" fill="#2563eb"/>
+                <rect x="130" y="28" width="44" height="12" fill="#e2e8f0" stroke="#475569"/>
+                <rect x="130" y="54" width="44" height="12" fill="#e2e8f0" stroke="#475569"/>
+                <path d="M55 24 L95 14" stroke="#60a5fa" stroke-width="3" stroke-linecap="round"/>
+                <path d="M55 70 L95 80" stroke="#60a5fa" stroke-width="3" stroke-linecap="round"/>
+                <text x="215" y="52" font-size="10.5" font-weight="800" text-anchor="middle" fill="currentColor" font-family="monospace">LC Duplex</text>
+              </svg>
+            </div>
+            <h3 style="margin:0;">LC Duplex (Lucent Connector)</h3>
+            <p class="text-sub" style="font-size:12.5px; margin:0;">Half the size of SC with an RJ45-style push tab. Standard on SFP, SFP+, and SFP28 modules.</p>
+          </div>
+          <div class="transceiver-card" data-study="conn-st">
+            <div class="svg-frame">
+              <svg viewBox="0 0 260 95" role="img" aria-label="ST bayonet fiber connector">
+                <rect x="20" y="34" width="60" height="26" rx="4" fill="#334155"/>
+                <rect x="80" y="26" width="66" height="42" rx="18" fill="#94a3b8" stroke="#475569" stroke-width="2"/>
+                <circle cx="113" cy="47" r="6" fill="#0f172a"/>
+                <rect x="146" y="40" width="44" height="14" fill="#e2e8f0" stroke="#475569"/>
+                <text x="225" y="52" font-size="11" font-weight="800" text-anchor="middle" fill="currentColor" font-family="monospace">ST</text>
+              </svg>
+            </div>
+            <h3 style="margin:0;">ST (Straight Tip — Bayonet)</h3>
+            <p class="text-sub" style="font-size:12.5px; margin:0;">Round spring-loaded twist-lock metal connector used in legacy campuses and industrial LANs.</p>
+          </div>
+          <div class="transceiver-card" data-study="conn-fc">
+            <div class="svg-frame">
+              <svg viewBox="0 0 260 95" role="img" aria-label="FC threaded metal fiber connector">
+                <rect x="20" y="34" width="60" height="26" rx="4" fill="#1e293b"/>
+                <rect x="80" y="28" width="66" height="38" rx="3" fill="#64748b" stroke="#334155" stroke-width="2"/>
+                <line x1="94" y1="28" x2="94" y2="66" stroke="#cbd5e1" stroke-width="2"/>
+                <line x1="108" y1="28" x2="108" y2="66" stroke="#cbd5e1" stroke-width="2"/>
+                <line x1="122" y1="28" x2="122" y2="66" stroke="#cbd5e1" stroke-width="2"/>
+                <rect x="146" y="40" width="44" height="14" fill="#e2e8f0" stroke="#475569"/>
+                <text x="225" y="52" font-size="11" font-weight="800" text-anchor="middle" fill="currentColor" font-family="monospace">FC</text>
+              </svg>
+            </div>
+            <h3 style="margin:0;">FC (Threaded Screw-On)</h3>
+            <p class="text-sub" style="font-size:12.5px; margin:0;">Vibration-proof screw-on metal ferrule standard on OTDR test meters and optical power meters.</p>
+          </div>
+          <div class="transceiver-card" data-study="conn-mpo">
+            <div class="svg-frame">
+              <svg viewBox="0 0 260 95" role="img" aria-label="MPO/MTP ribbon connector">
+                <rect x="22" y="28" width="68" height="38" rx="4" fill="#0d9488"/>
+                <rect x="90" y="22" width="66" height="50" rx="4" fill="#115e59" stroke="#042f2e" stroke-width="2"/>
+                <rect x="156" y="34" width="32" height="26" fill="#0f172a"/>
+                <circle cx="164" cy="43" r="2" fill="#38bdf8"/><circle cx="170" cy="43" r="2" fill="#38bdf8"/><circle cx="176" cy="43" r="2" fill="#38bdf8"/><circle cx="182" cy="43" r="2" fill="#38bdf8"/>
+                <circle cx="164" cy="51" r="2" fill="#38bdf8"/><circle cx="170" cy="51" r="2" fill="#38bdf8"/><circle cx="176" cy="51" r="2" fill="#38bdf8"/><circle cx="182" cy="51" r="2" fill="#38bdf8"/>
+                <text x="224" y="52" font-size="9.5" font-weight="800" text-anchor="middle" fill="currentColor" font-family="monospace">MPO/MTP</text>
+              </svg>
+            </div>
+            <h3 style="margin:0;">MPO / MTP (Multi-Fiber Ribbon)</h3>
+            <p class="text-sub" style="font-size:12.5px; margin:0;">Packs 12 or 24 fiber strands in one rectangular ferrule for 40G/100G/400G QSFP uplinks.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section-block">
+        <div class="section-head"><span class="sec-num teal">3</span><h2>Fiber Jacket Color-Code Visual Chart</h2></div>
+        <div class="jacket-grid" data-study="jacket-colors">
+          <div class="jacket-card" style="border-top:4px solid #eab308;">
+            <svg viewBox="0 0 80 80" width="60" height="60"><circle cx="40" cy="40" r="32" fill="#eab308" stroke="#a16207" stroke-width="3"/><circle cx="40" cy="40" r="14" fill="#f8fafc"/><circle cx="40" cy="40" r="4" fill="#0f172a"/></svg>
+            <div style="font-weight:800; font-size:13.5px; margin-top:4px;">Yellow (OS1/OS2)</div>
+            <div class="mono text-sub" style="font-size:11px;">Single-Mode · 9/125 µm</div>
+          </div>
+          <div class="jacket-card" style="border-top:4px solid #f97316;">
+            <svg viewBox="0 0 80 80" width="60" height="60"><circle cx="40" cy="40" r="32" fill="#f97316" stroke="#c2410c" stroke-width="3"/><circle cx="40" cy="40" r="18" fill="#f8fafc"/><circle cx="40" cy="40" r="10" fill="#fb923c"/></svg>
+            <div style="font-weight:800; font-size:13.5px; margin-top:4px;">Orange (OM1/OM2)</div>
+            <div class="mono text-sub" style="font-size:11px;">Multimode · 62.5/50 µm</div>
+          </div>
+          <div class="jacket-card" style="border-top:4px solid #06b6d4;">
+            <svg viewBox="0 0 80 80" width="60" height="60"><circle cx="40" cy="40" r="32" fill="#06b6d4" stroke="#0e7490" stroke-width="3"/><circle cx="40" cy="40" r="18" fill="#f8fafc"/><circle cx="40" cy="40" r="10" fill="#22d3ee"/></svg>
+            <div style="font-weight:800; font-size:13.5px; margin-top:4px;">Aqua (OM3/OM4)</div>
+            <div class="mono text-sub" style="font-size:11px;">Multimode · 50/125 µm</div>
+          </div>
+          <div class="jacket-card" style="border-top:4px solid #a855f7;">
+            <svg viewBox="0 0 80 80" width="60" height="60"><circle cx="40" cy="40" r="32" fill="#a855f7" stroke="#7e22ce" stroke-width="3"/><circle cx="40" cy="40" r="18" fill="#f8fafc"/><circle cx="40" cy="40" r="10" fill="#c084fc"/></svg>
+            <div style="font-weight:800; font-size:13.5px; margin-top:4px;">Violet (OM4)</div>
+            <div class="mono text-sub" style="font-size:11px;">Multimode · High-BW</div>
+          </div>
+          <div class="jacket-card" style="border-top:4px solid #84cc16;">
+            <svg viewBox="0 0 80 80" width="60" height="60"><circle cx="40" cy="40" r="32" fill="#84cc16" stroke="#4d7c0f" stroke-width="3"/><circle cx="40" cy="40" r="18" fill="#f8fafc"/><circle cx="40" cy="40" r="10" fill="#a3e635"/></svg>
+            <div style="font-weight:800; font-size:13.5px; margin-top:4px;">Lime Green (OM5)</div>
+            <div class="mono text-sub" style="font-size:11px;">Wideband · SWDM</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section-block">
+        <div class="section-head"><span class="sec-num teal">4</span><h2>Media Converter Hardware &amp; LED Setup Diagram</h2></div>
+        <div class="diagram-canvas" data-study="media-converter">
+          <div class="svg-frame tall" style="border:0; background:transparent; padding:4px;">
+            <svg viewBox="0 0 700 180" role="img" aria-label="Ethernet-to-Fiber Media Converter hardware with LEDs">
+              <rect x="16" y="60" width="110" height="60" rx="6" fill="#0f3a5f"/>
+              <text x="71" y="88" font-size="11" font-weight="800" text-anchor="middle" fill="#fff" font-family="sans-serif">ISP Switch</text>
+              <text x="71" y="104" font-size="9" text-anchor="middle" fill="#bae6fd" font-family="monospace">RJ45 (&lt;100m)</text>
+              <line x1="126" y1="90" x2="200" y2="90" stroke="#f59e0b" stroke-width="6"/>
+              <text x="163" y="79" font-size="8.5" font-weight="700" text-anchor="middle" fill="currentColor" font-family="monospace">Cat6</text>
+              <rect x="200" y="34" width="300" height="114" rx="10" fill="#1e293b" stroke="#475569" stroke-width="3"/>
+              <text x="350" y="55" font-size="11" font-weight="800" text-anchor="middle" fill="#e2e8f0" font-family="monospace">MEDIA CONVERTER (1G / LFPT)</text>
+              <rect x="220" y="72" width="54" height="46" rx="4" fill="#0f172a" stroke="#94a3b8" stroke-width="2"/>
+              <text x="247" y="99" font-size="10" font-weight="800" text-anchor="middle" fill="#fbbf24" font-family="monospace">RJ45</text>
+              <rect x="424" y="72" width="56" height="46" rx="4" fill="#2563eb" stroke="#93c5fd" stroke-width="2"/>
+              <text x="452" y="99" font-size="10" font-weight="800" text-anchor="middle" fill="#fff" font-family="monospace">FX/SC</text>
+              <circle cx="300" cy="84" r="5" fill="#22c55e"/><text x="300" y="102" font-size="8" font-weight="700" text-anchor="middle" fill="#cbd5e1" font-family="monospace">PWR</text>
+              <circle cx="325" cy="84" r="5" fill="#22c55e"/><text x="325" y="102" font-size="8" font-weight="700" text-anchor="middle" fill="#cbd5e1" font-family="monospace">FX</text>
+              <circle cx="350" cy="84" r="5" fill="#22c55e"/><text x="350" y="102" font-size="8" font-weight="700" text-anchor="middle" fill="#cbd5e1" font-family="monospace">TX</text>
+              <circle cx="375" cy="84" r="5" fill="#eab308"/><text x="375" y="102" font-size="8" font-weight="700" text-anchor="middle" fill="#cbd5e1" font-family="monospace">FDX</text>
+              <circle cx="400" cy="84" r="5" fill="#38bdf8"/><text x="400" y="102" font-size="8" font-weight="700" text-anchor="middle" fill="#cbd5e1" font-family="monospace">LFP</text>
+              <text x="350" y="130" font-size="8" text-anchor="middle" fill="#94a3b8" font-family="sans-serif">LFP ON: Fiber down → drops copper RJ45 automatically</text>
+              <line x1="500" y1="90" x2="574" y2="90" stroke="#eab308" stroke-width="6"/>
+              <text x="537" y="79" font-size="8.5" font-weight="700" text-anchor="middle" fill="currentColor" font-family="monospace">SMF</text>
+              <rect x="574" y="60" width="110" height="60" rx="6" fill="#0b8f8a"/>
+              <text x="629" y="88" font-size="11" font-weight="800" text-anchor="middle" fill="#fff" font-family="sans-serif">Remote Site</text>
+              <text x="629" y="104" font-size="9" text-anchor="middle" fill="#ccfbf1" font-family="monospace">Up to 20 km+</text>
+            </svg>
+          </div>
+        </div>
+        <div class="callout">💡 <strong>Quick LED Rule:</strong> <strong>PWR</strong> = Power OK · <strong>FX</strong> = Fiber Link OK · <strong>TX</strong> = Copper RJ45 Link OK · <strong>FDX</strong> = Full Duplex · <strong>LFP</strong> = Link Fault Pass-Through active.</div>
+      </section>
+
+      <div id="quiz-mod8"></div>
+    </div>
+
+    <!-- =================================================================
+         VIEW 9: MODULE 9 – L1/L2 ISP ESSENTIALS & CORE TERMS
+         ================================================================= -->
+    <div id="view-mod9" class="view-panel">
+      <div class="hero amber-grad">
+        <span class="hero-badge">Module 09 · L1 / L2 ISP Operations</span>
+        <h1>L1/L2 ISP Essentials &amp; Core Terms</h1>
+        <p>Daily production concepts every L1/L2 engineer handles — VLAN/QinQ, CGNAT, MTU/MSS clamping, MAC flapping, RADIUS/AAA, Wi-Fi 2.4/5 GHz, and OLT/ONT alarm states.</p>
+      </div>
+
+      <section class="section-block">
+        <div class="section-head"><span class="sec-num amber">1</span><h2>Core L1/L2 Concepts</h2></div>
+        <div class="card-grid">
+          <div class="panel-card" data-study="vlan"><div class="card-top"><span class="card-icon">🏷️</span><div><h3>VLAN 802.1Q &amp; QinQ</h3><span class="card-tag">Double-Tagging</span></div></div><p>Separates Internet (100), IPTV (200), and Mgmt (300). QinQ wraps a customer tag inside a provider tag.</p></div>
+          <div class="panel-card" data-study="cgnat"><div class="card-top"><span class="card-icon">🔄</span><div><h3>CGNAT vs. Public IP</h3><span class="card-tag">100.64.0.0/10</span></div></div><p>Shares one public IPv4 across many homes. Breaks CCTV port forwarding until a Static Public IP is assigned.</p></div>
+          <div class="panel-card" data-study="mtu"><div class="card-top"><span class="card-icon">📏</span><div><h3>MTU &amp; MSS Clamping</h3><span class="card-tag">1492 vs 1500</span></div></div><p>PPPoE adds an 8-byte header, lowering MTU from 1500 to 1492. Wrong MTU causes HTTPS sites to hang.</p></div>
+          <div class="panel-card" data-study="mac-flap"><div class="card-top"><span class="card-icon">🔁</span><div><h3>MAC Flapping &amp; Loop Guard</h3><span class="card-tag">L2 Stability</span></div></div><p>When the same MAC rapidly switches between two ports — usually a rogue cable loop. Loop Guard blocks the port.</p></div>
+          <div class="panel-card" data-study="radius"><div class="card-top"><span class="card-icon">📒</span><div><h3>RADIUS / AAA</h3><span class="card-tag">Auth · Plan · Logs</span></div></div><p>Validates customer login credentials, returns the paid speed profile, and logs session usage for billing.</p></div>
+          <div class="panel-card" data-study="wifi-bands"><div class="card-top"><span class="card-icon">📡</span><div><h3>Wi-Fi 2.4 / 5 GHz</h3><span class="card-tag">Channels &amp; Speed</span></div></div><p>2.4 GHz penetrates walls better (channels 1, 6, 11); 5 GHz delivers higher speed with shorter range.</p></div>
+        </div>
+      </section>
+
+      <section class="section-block">
+        <div class="section-head"><span class="sec-num amber">1b</span><h2>Textbook Framing: The OSI Layers You Actually Touch</h2></div>
+        <p class="section-sub">Why the job titles are "L1" and "L2" — mapping daily tasks to the classic seven-layer model.</p>
+        <div class="diagram-canvas">
+          <div class="flow-row">
+            <div class="flow-node hi-teal"><span class="ic">⚡</span><b>Layer 1 · Physical</b><span>Fiber, light, dBm, connectors, SFPs, ONT LEDs</span></div><div class="flow-arrow">→</div>
+            <div class="flow-node hi-navy"><span class="ic">🏷️</span><b>Layer 2 · Data Link</b><span>MAC, VLAN, PPPoE, switches, loop guard</span></div><div class="flow-arrow">→</div>
+            <div class="flow-node"><span class="ic">🌐</span><b>Layer 3 · Network</b><span>IP addressing, NAT/CGNAT, routing, MTU</span></div>
+          </div>
+        </div>
+        <div class="card-grid-3 mt-3">
+          <div class="panel-card"><div class="card-top"><span class="card-icon">⚡</span><div><h3>L1 Questions</h3><span class="card-tag">Is light arriving?</span></div></div><p>Is the LOS LED red? What is the Rx dBm? Is the connector dirty or bent? Is the SFP seated and the right class?</p></div>
+          <div class="panel-card"><div class="card-top"><span class="card-icon">🏷️</span><div><h3>L2 Questions</h3><span class="card-tag">Is the session up?</span></div></div><p>Does the OLT see the ONT registered? Is the VLAN tag correct? Is PPPoE authenticating? Any MAC flaps or loops?</p></div>
+          <div class="panel-card"><div class="card-top"><span class="card-icon">🌐</span><div><h3>L3+ Questions</h3><span class="card-tag">Does traffic flow?</span></div></div><p>Was an IP assigned? Can we ping the gateway, then 8.8.8.8, then a domain name? Is MTU/CGNAT breaking specific apps?</p></div>
+        </div>
+        <div class="callout">💡 <strong>Troubleshoot bottom-up:</strong> always confirm Layer 1 (light) before Layer 2 (sessions) before Layer 3 (IP). Most "no internet" tickets are actually Layer 1 or Layer 2 problems wearing a Layer 3 disguise.</div>
+      </section>
+
+      <section class="section-block">
+        <div class="section-head"><span class="sec-num amber">2</span><h2>OLT / ONT Provisioning &amp; Alarm States</h2></div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Alarm / State</th><th>Meaning</th><th>First L1 Action</th></tr></thead>
+            <tbody>
+              <tr><td><span class="badge-pill good">Up / Working</span></td><td>Optical signal and registration are healthy.</td><td>Proceed to PPPoE/IP/Wi-Fi checks.</td></tr>
+              <tr><td><span class="badge-pill bad">LOS</span></td><td>Loss of Signal — no optical light reaching ONT.</td><td>Inspect drop cable, bend, dirty connector, or outage.</td></tr>
+              <tr><td><span class="badge-pill warn">Dying Gasp</span></td><td>ONT sent final alert before losing electrical power.</td><td>Ask customer to check power adapter/outlet/UPS.</td></tr>
+              <tr><td><span class="badge-pill bad">Auth Failed</span></td><td>ONT registered or PPPoE rejected by RADIUS.</td><td>Verify serial/password/active billing status.</td></tr>
+              <tr><td><span class="badge-pill">Down / Offline</span></td><td>No response from ONT (check last alarm history).</td><td>Compare neighbor ONTs on same PON port.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <div id="quiz-mod9"></div>
+    </div>
+
+    <!-- =================================================================
+         VIEW 10: MODULE 10 – L1/L2 DIAGNOSTICS, CLI TOOLS & ESCALATION
+         ================================================================= -->
+    <div id="view-mod10" class="view-panel">
+      <div class="hero amber-grad">
+        <span class="hero-badge">Module 10 · L1 / L2 ISP Operations</span>
+        <h1>Diagnostics, CLI Tools &amp; Ticket Escalation</h1>
+        <p>Sample terminal outputs used daily by ISP NOC teams and the clean L1 → L2 → Field escalation matrix.</p>
+      </div>
+
+      <section class="section-block">
+        <div class="section-head"><span class="sec-num amber">1</span><h2>Sample CLI Diagnostic Outputs</h2></div>
+        <div class="card-grid-2">
+          <div class="surface-card">
+            <h3 style="margin:0 0 4px; font-size:15px;">🏓 ping — Reachability &amp; Loss</h3>
+            <div class="terminal"><span class="prompt">$</span> ping -c 3 8.8.8.8
+64 bytes from 8.8.8.8: seq=1 ttl=118 time=12.4 ms
+64 bytes from 8.8.8.8: seq=2 ttl=118 time=11.9 ms
+<span class="ok">3 transmitted, 3 received, 0% packet loss</span></div>
+          </div>
+          <div class="surface-card">
+            <h3 style="margin:0 0 4px; font-size:15px;">🗺️ traceroute — Hop Path</h3>
+            <div class="terminal"><span class="prompt">$</span> traceroute 8.8.8.8
+1  192.168.1.1    1.2 ms  <span class="dim">(Home Router)</span>
+2  103.10.24.1    4.6 ms  <span class="dim">(ISP BNG/BRAS)</span>
+3  8.8.8.8       12.3 ms  <span class="ok">(Target Reached)</span></div>
+          </div>
+          <div class="surface-card">
+            <h3 style="margin:0 0 4px; font-size:15px;">📡 show gpon onu state</h3>
+            <div class="terminal"><span class="prompt">OLT#</span> show gpon onu state 0/1/4
+OnuId  Admin   OMCC    Phase       Alarm
+1      enable  enable  <span class="ok">working</span>     none
+2      enable  disable <span class="err">LOS</span>         fiber-cut
+3      enable  disable <span class="dim">dying-gasp</span>  power-off</div>
+          </div>
+          <div class="surface-card">
+            <h3 style="margin:0 0 4px; font-size:15px;">📊 show optical-power</h3>
+            <div class="terminal"><span class="prompt">OLT#</span> show optical-power onu 0/1/4 1
+Tx Power :  +2.45 dBm  <span class="ok">[OK]</span>
+Rx Power : -18.30 dBm  <span class="ok">[GOOD: -8 to -23]</span>
+Temp     :  41.2 C     Voltage: 3.31 V</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section-block">
+        <div class="section-head"><span class="sec-num amber">2</span><h2>L1 → L2 → NOC / Field Escalation Matrix</h2></div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Tier</th><th>Checks Performed</th><th>Escalate When</th></tr></thead>
+            <tbody>
+              <tr><td><strong>L1 (Helpdesk)</strong></td><td>Power/Dying Gasp, LOS LED, PPPoE status, reboot, wired LAN vs Wi-Fi test</td><td>Auth fails after reset, borderline signal, or loss persists</td></tr>
+              <tr><td><strong>L2 (NOC Tech)</strong></td><td>OLT Rx/Tx dBm, VLAN tags, BNG session, RADIUS logs, CRC/Flap errors</td><td>Physical LOS confirmed or multiple homes down on same PON</td></tr>
+              <tr><td><strong>Field Fiber Team</strong></td><td>Drop cable inspection, FAT/FDT splitter, connector cleaning, OTDR, splicing</td><td>Backbone cut requiring civil permit / major splice</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="section-block">
+        <div class="section-head"><span class="sec-num amber">3</span><h2>Textbook Workflow: The 6-Step Diagnostic Method</h2></div>
+        <p class="section-sub">Run every ticket through the same funnel — from cheapest check to most expensive.</p>
+        <ol class="steps-list">
+          <li><span class="step-num">1</span><span><strong>Define the symptom precisely:</strong> one device or the whole home? Wired or Wi-Fi only? Since when? Intermittent or constant? A precise symptom already narrows the layer.</span></li>
+          <li><span class="step-num">2</span><span><strong>Check physical first (L1):</strong> ONT LEDs, LOS status, Rx power in dBm, cables and connectors. Cheap to check, most frequent cause.</span></li>
+          <li><span class="step-num">3</span><span><strong>Check the session (L2):</strong> ONU registration state, VLAN, PPPoE status, RADIUS accept/reject in the logs.</span></li>
+          <li><span class="step-num">4</span><span><strong>Test connectivity in layers (L3):</strong> ping the LAN gateway → ping 8.8.8.8 → resolve a domain. Wherever the chain first breaks names the fault domain (NAT/DNS/routing).</span></li>
+          <li><span class="step-num">5</span><span><strong>Compare before escalating:</strong> are neighbor ONTs on the same PON port affected? One home = local fault; many homes = OLT/fiber/backbone event.</span></li>
+          <li><span class="step-num">6</span><span><strong>Escalate with evidence:</strong> hand L2/Field the exact dBm readings, alarm history, session logs, and steps already tried. A complete handoff prevents repeat diagnostics.</span></li>
+        </ol>
+      </section>
+
+      <section class="section-block">
+        <div class="section-head"><span class="sec-num amber">4</span><h2>Glossary: Every Key Term in One Place</h2></div>
+        <p class="section-sub">Quick revision sheet — scan this before your first shift or assessment.</p>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Term</th><th>One-Line Definition</th></tr></thead>
+            <tbody>
+              <tr><td><strong>OLT</strong></td><td>Optical Line Terminal — the ISP-side device converting electrical data to laser light for up to 64 homes per PON port.</td></tr>
+              <tr><td><strong>ONT / ONU</strong></td><td>Optical Network Terminal at the customer's home converting fiber light back to Ethernet.</td></tr>
+              <tr><td><strong>GPON</strong></td><td>Gigabit Passive Optical Network — shared-fiber standard, ~2.5G down / ~1.25G up per port.</td></tr>
+              <tr><td><strong>Splitter</strong></td><td>Unpowered glass device dividing one fiber into 8–64 paths (~15–20 dB loss at 1:64).</td></tr>
+              <tr><td><strong>ODF / FDT / FAT</strong></td><td>Fiber junction hierarchy: office patch panel → street cabinet → pole/wall terminal near homes.</td></tr>
+              <tr><td><strong>dBm</strong></td><td>Optical power in decibel-milliwatts; −8 to −23 dBm is healthy, below −27 dBm triggers LOS.</td></tr>
+              <tr><td><strong>LOS</strong></td><td>Loss of Signal — no light reaching the ONT; points to a physical fiber fault.</td></tr>
+              <tr><td><strong>Dying Gasp</strong></td><td>Final alert an ONT sends the instant it loses electrical power.</td></tr>
+              <tr><td><strong>BNG / BRAS</strong></td><td>Broadband Network Gateway — authenticates sessions, assigns IPs, enforces speed plans.</td></tr>
+              <tr><td><strong>RADIUS / AAA</strong></td><td>Server-side Authentication, Authorization, and Accounting for customer logins and billing.</td></tr>
+              <tr><td><strong>PPPoE</strong></td><td>Login-based broadband session (PADI/PADO handshake) that lowers MTU to 1492.</td></tr>
+              <tr><td><strong>IPoE</strong></td><td>Direct IP over Ethernet via DHCP/static — no login session.</td></tr>
+              <tr><td><strong>VLAN / QinQ</strong></td><td>Layer-2 tags separating Internet, IPTV, and Mgmt traffic; QinQ adds a provider tag around the customer tag.</td></tr>
+              <tr><td><strong>NAT / CGNAT</strong></td><td>Address translation sharing one public IP; CGNAT is ISP-level sharing from 100.64.0.0/10.</td></tr>
+              <tr><td><strong>DHCP (DORA)</strong></td><td>Discover, Offer, Request, Acknowledge — automatic IP configuration.</td></tr>
+              <tr><td><strong>DNS</strong></td><td>Translates domain names to IP addresses; the resolver chain ends at the authoritative name server.</td></tr>
+              <tr><td><strong>MTU / MSS Clamping</strong></td><td>Max packet size (1500 Ethernet, 1492 with PPPoE); clamping prevents hangs on HTTPS pages.</td></tr>
+              <tr><td><strong>DBA / T-CONT / GEM</strong></td><td>GPON upstream scheduling: bandwidth containers and their logical service lanes.</td></tr>
+              <tr><td><strong>SFP / SFP+ / QSFP</strong></td><td>Hot-swappable transceivers from 1G to 800G; identified by wavelength, reach code, and latch color.</td></tr>
+              <tr><td><strong>SC/UPC vs SC/APC</strong></td><td>Blue flat-polish vs green 8°-angle connectors — never mate the two together.</td></tr>
+              <tr><td><strong>MAC Flapping</strong></td><td>Same MAC alternating between switch ports — the signature of an L2 loop.</td></tr>
+              <tr><td><strong>LFPT</strong></td><td>Link Fault Pass-Through — media converter drops its copper port when the fiber side fails.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <div id="quiz-mod10"></div>
+    </div>
+
+    <!-- Previous / Next Navigation Footer -->
+    <div id="viewNavFooter" class="view-nav-footer">
+      <button type="button" id="prevBtn" class="pager-btn">
+        <span>←</span>
+        <div>
+          <div class="pager-label">Previous</div>
+          <div id="prevTitle" class="pager-title">—</div>
+        </div>
+      </button>
+      <button type="button" id="nextBtn" class="pager-btn next">
+        <div>
+          <div class="pager-label">Next</div>
+          <div id="nextTitle" class="pager-title">—</div>
+        </div>
+        <span>→</span>
+      </button>
+    </div>
+
+  </main>
+
+  <footer class="site-footer">FTTH &amp; ISP L1/L2 Intern Training Hub — Completely self-contained offline portal.</footer>
+</div>
+
+<!-- Slide-Over Study Explanation Drawer -->
+<div id="drawerBackdrop" class="drawer-backdrop"></div>
+<aside id="drawerPanel" class="drawer-panel" aria-label="Study Explanation Drawer">
+  <div class="drawer-head">
+    <div style="display:flex; align-items:center; gap:12px; min-width:0;">
+      <div id="drawerIcon" class="drawer-icon-box">📖</div>
+      <div style="min-width:0;">
+        <div id="drawerCat" class="drawer-cat">Study Guide</div>
+        <h3 id="drawerTitle" class="drawer-title">Topic</h3>
+        <div id="drawerSub" class="drawer-sub">Subtitle</div>
+      </div>
+    </div>
+    <button type="button" id="drawerCloseBtn" class="icon-btn" style="padding:6px 10px;" aria-label="Close">✕</button>
+  </div>
+  <div id="drawerBody" class="drawer-body"></div>
+  <div class="drawer-foot">
+    <span>Press <kbd class="mono" style="padding:1px 5px; border:1px solid var(--line); border-radius:4px; background:var(--surface);">Esc</kbd> to close</span>
+    <button type="button" id="drawerGotItBtn" class="btn-primary" style="padding:6px 14px; font-size:12.5px; background:#0f3a5f; color:#fff;">Got it</button>
+  </div>
+</aside>
+
+<script>
+(function () {
+  "use strict";
+
+  var ROUTES = [
+    { id: "overview", title: "Home Overview Hub" },
+    { id: "mod1", title: "1. FTTH Network Guide" },
+    { id: "mod2", title: "2. Customer Router" },
+    { id: "mod3", title: "3. Connection Modes" },
+    { id: "mod4", title: "4. PPPoE in FTTH" },
+    { id: "mod5", title: "5. BNG / BRAS Explained" },
+    { id: "mod6", title: "6. DHCP, DNS, NAT & Modes" },
+    { id: "mod7", title: "7. SFP Modules Explained" },
+    { id: "mod8", title: "8. Patch Cords & Media Conv." },
+    { id: "mod9", title: "9. L1/L2 ISP Essentials" },
+    { id: "mod10", title: "10. Diagnostics & Escalation" }
+  ];
+
+  var STUDY = {
+    "internet": { icon: "🌐", cat: "Core Layer", title: "The Internet", sub: "Global Network of Networks", text: "The worldwide collection of servers, websites, and cloud services. ISPs connect to it via high-capacity upstream transit and peering links.", analogy: "Like the global highway system outside your city.", tips: ["Traffic flows downstream (to home) and upstream (to web).", "Uses globally routable public IP addresses."], flow: ["Global Internet", "Core Router", "BNG / BRAS"] },
+    "core-router": { icon: "🖥️", cat: "Core Layer", title: "Core Router", sub: "ISP Backbone Router", text: "Moves massive volumes of traffic between the BNG/BRAS and the global internet using BGP routing.", analogy: "An international airport hub handling all city-to-world flights.", tips: ["Does not connect directly to home routers.", "Built with full redundancy for high uptime."], flow: ["Internet", "Core Router", "BNG / BRAS"] },
+    "bng": { icon: "🛡️", cat: "Control Layer", title: "BNG / BRAS", sub: "Broadband Network Gateway", text: "Authenticates subscribers, assigns IPs, enforces bandwidth plans, and isolates customer sessions.", analogy: "A security guard and traffic officer combined at the front gate.", tips: ["Terminates PPPoE or manages IPoE leases.", "Queries RADIUS to verify credentials and plan speed."], flow: ["Core Router", "BNG / BRAS", "Agg. Switch"] },
+    "agg-switch": { icon: "🔀", cat: "Aggregation Layer", title: "Aggregation Switch", sub: "Area Traffic Collector", text: "Merges traffic from many OLTs onto high-speed fiber uplinks toward the BNG/BRAS.", analogy: "A highway on-ramp combining local neighborhood streets.", tips: ["Carries VLAN tags keeping services separated.", "Helps isolate whether an outage affects one OLT or an area."], flow: ["BNG / BRAS", "Agg. Switch", "OLTs"] },
+    "olt": { icon: "📡", cat: "Access Layer", title: "OLT", sub: "Optical Line Terminal", text: "Converts electrical Ethernet frames into laser light sent down fiber to up to 64 homes per port.", analogy: "A lighthouse flashing data down glass pipes to every house.", tips: ["Uses DBA to schedule fair upload airtime.", "Monitors live dBm optical power of every ONT."], flow: ["Agg. Switch", "OLT", "Splitter"] },
+    "odf-fdt-fat": { icon: "🗄️", cat: "ODN Layer", title: "ODF / FDT / FAT", sub: "Fiber Junction Boxes", text: "ODF is the office patch panel, FDT is the street cabinet, and FAT is the pole/wall terminal near homes.", analogy: "Electrical junction boxes branching from main station to your house.", tips: ["Dirty connectors inside these boxes cause weak dBm.", "Field techs trace faults step-by-step between them."], flow: ["OLT", "ODF → FDT → FAT", "Drop Fiber"] },
+    "splitter": { icon: "🔱", cat: "ODN Layer", title: "Passive Fiber Splitter", sub: "1:8 / 1:16 / 1:32 / 1:64", text: "Unpowered glass prism dividing one light beam into many so one OLT port serves dozens of homes.", analogy: "A prism splitting one flashlight beam into many smaller beams.", tips: ["Needs zero electricity.", "A 1:32 split adds roughly ~15–17 dB of optical loss."], flow: ["1 Fiber from OLT", "Splitter", "32–64 Homes"] },
+    "fiber-cable": { icon: "🧵", cat: "Physical Layer", title: "Optical Fiber Cable", sub: "Glass Strand (9/125 µm)", text: "Carries data as pulses of laser light at extreme speeds with zero electrical interference.", analogy: "Flashing Morse code down a mirrored glass tube.", tips: ["Sharp bends leak light and trigger LOS alarms.", "Single-mode (yellow) is standard for outdoor FTTH."], flow: ["OLT Laser", "Glass Fiber", "ONT Receiver"] },
+    "ont": { icon: "📶", cat: "Customer Premises", title: "ONT / ONU", sub: "Optical Network Terminal", text: "Converts incoming fiber light into electrical Ethernet data for the home network.", analogy: "A translator speaking 'light' to the ISP and 'Ethernet' to your router.", tips: ["Green PON = healthy registration.", "Red/blinking LOS = physical fiber/light problem."], flow: ["Fiber Light", "ONT / ONU", "Cust. Router"] },
+    "customer-router": { icon: "🏠", cat: "Customer Premises", title: "Customer Router", sub: "Home Gateway", text: "Manages the home LAN and Wi-Fi using Routing, NAT, and DHCP.", analogy: "The house post office routing mail from one front door to every room.", tips: ["Plugs into the ONT Ethernet port via WAN.", "Often holds PPPoE credentials when ONT is in Bridge Mode."], flow: ["ONT", "Cust. Router", "Wi-Fi & LAN"] },
+    "devices": { icon: "💻", cat: "End Points", title: "Customer Devices", sub: "Phones, Laptops, Smart TVs", text: "End-user devices receiving private LAN IPs via DHCP over Wi-Fi or wired Ethernet.", analogy: "Appliances plugged into the home’s internet outlet.", tips: ["Always test speed issues on wired LAN before blaming FTTH."], flow: ["Cust. Router", "Wi-Fi / LAN", "Devices"] },
+    "gpon": { icon: "🔬", cat: "Optical Tech", title: "GPON", sub: "Gigabit Passive Optical Network", text: "Shares one fiber from the OLT to up to 64 homes passively (~2.5G down / ~1.25G up).", analogy: "One main water pipe branching naturally to a whole street.", tips: ["Uses TDM upstream to prevent ONT collisions."], flow: ["OLT", "Splitter", "Up to 64 ONTs"] },
+    "t-cont": { icon: "📦", cat: "GPON Tech", title: "T-CONT", sub: "Traffic Container", text: "Logical upstream bandwidth bucket controlling how much upload time an ONT receives.", analogy: "Reserved speaking slots on a shared walkie-talkie.", tips: ["Works with DBA for fair upstream scheduling."], flow: ["ONT", "T-CONT", "OLT"] },
+    "gem-port": { icon: "✉️", cat: "GPON Tech", title: "GEM Port", sub: "GPON Encapsulation Method", text: "Logical lane inside a T-CONT separating Internet, IPTV, and VoIP over one fiber.", analogy: "Dedicated highway lanes for cars, buses, and trucks.", tips: ["Maps cleanly to VLANs for end-to-end separation."], flow: ["Services", "GEM Port", "T-CONT"] },
+    "dba": { icon: "⚖️", cat: "Bandwidth", title: "DBA", sub: "Dynamic Bandwidth Assignment", text: "Dynamically gives active uploading ONTs more airtime so idle homes don’t waste capacity.", analogy: "A smart traffic light favoring lanes with waiting cars.", tips: ["Essential for responsive upstream performance."], flow: ["Active ONTs", "OLT DBA", "Fair Uploads"] },
+    "pppoe": { icon: "🔑", cat: "Authentication", title: "PPPoE", sub: "Point-to-Point Protocol over Ethernet", text: "Login-based broadband requiring username/password authentication before receiving an IP.", analogy: "A hotel Wi-Fi portal asking for room number and password.", tips: ["Starts with PADI/PADO discovery.", "Lowers standard MTU from 1500 to 1492 bytes."], flow: ["Router", "BNG / BRAS", "RADIUS"] },
+    "ipoe": { icon: "📶", cat: "Authentication", title: "IPoE", sub: "IP over Ethernet", text: "Direct IP connectivity via DHCP or Static config with no PPPoE login session.", analogy: "A smart badge that opens your door automatically.", tips: ["Lower overhead and faster startup than PPPoE."], flow: ["Router (DHCP)", "BNG / Agg", "Internet"] },
+    "vlan": { icon: "🏷️", cat: "Layer 2", title: "VLAN 802.1Q / QinQ", sub: "Virtual LAN Tagging", text: "Numeric labels keeping Internet, IPTV, and Management isolated on the same physical fiber.", analogy: "Color-coded luggage tags on the same airport belt.", tips: ["Wrong VLAN ID = light is OK, but no internet."], flow: ["VLAN 100/200", "Agg. Switch", "BNG"] },
+    "dhcp": { icon: "🔢", cat: "IP Services", title: "DHCP", sub: "Discover, Offer, Request, Acknowledge", text: "Automatically assigns IP, subnet mask, gateway, and DNS to joining devices.", analogy: "Handing out numbered visitor badges automatically.", tips: ["Follows the 4-step DORA process."], flow: ["Discover", "Offer/Request", "Acknowledge"] },
+    "dns": { icon: "📘", cat: "IP Services", title: "DNS", sub: "Domain Name System", text: "Translates domain names (google.com) into numeric IP addresses.", analogy: "Your phone’s contact list translating names to numbers.", tips: ["If ping 8.8.8.8 works but websites fail, check DNS."], flow: ["Browser", "Resolver", "Authoritative IP"] },
+    "nat": { icon: "🔄", cat: "IP Services", title: "NAT", sub: "Network Address Translation", text: "Maps many private LAN devices to one public WAN IP using port tracking.", analogy: "One office receptionist forwarding calls to every desk.", tips: ["Avoid Double-NAT by using Bridge Mode or AP Mode."], flow: ["Private LAN", "NAT Table", "Public WAN IP"] },
+    "optical-power": { icon: "📊", cat: "Optical", title: "Optical Power (dBm)", sub: "Light Signal Strength", text: "Measures received laser strength. −8 to −23 dBm is good; below −27 dBm triggers LOS.", analogy: "Brightness of a flashlight at the end of a long tunnel.", tips: ["More negative number = weaker signal."], flow: ["−8 to −23 Good", "−23 to −27 Weak", "< −27 LOS"] },
+    "media-converter": { icon: "⬛", cat: "Hardware", title: "Media Converter", sub: "Copper RJ45 ↔ Fiber", text: "Extends Ethernet links beyond 100 meters using optical fiber. LFPT mirrors fiber drops onto copper.", analogy: "A bridge letting cars switch from local road to express tunnel.", tips: ["FX LED = Fiber link; TP/TX LED = Copper link."], flow: ["RJ45 Copper", "Media Converter", "Optical Fiber"] },
+    "cgnat": { icon: "🔄", cat: "L1/L2 ISP", title: "CGNAT", sub: "Carrier-Grade NAT (100.64.0.0/10)", text: "ISP-level NAT sharing one public IPv4 address across dozens of customer homes.", analogy: "An apartment building sharing one street mailing address.", tips: ["Breaks inbound CCTV port forwarding; assign Static IP to fix."], flow: ["100.64.x.x", "ISP CGNAT", "Shared Public IP"] },
+    "mtu": { icon: "📏", cat: "L1/L2 ISP", title: "MTU & MSS Clamping", sub: "1492 (PPPoE) vs 1500 (Ethernet)", text: "PPPoE adds an 8-byte header, reducing max packet size from 1500 to 1492 bytes.", analogy: "Resizing a tall truck so it clears a low bridge.", tips: ["Classic symptom: ping works, HTTPS/video pages hang."], flow: ["1500 Frame", "− 8B PPPoE", "= 1492 MTU"] },
+    "mac-flap": { icon: "🔁", cat: "L2 Stability", title: "MAC Flapping & Loop Guard", sub: "Switching Loop Protection", text: "Occurs when one MAC address rapidly appears on two ports, usually due to a cabled loop.", analogy: "Hearing the exact same voice echoing from two hallways.", tips: ["Loop Guard blocks the offending port to prevent network storms."], flow: ["Rogue Loop", "MAC Flaps", "Loop Guard Block"] },
+    "radius": { icon: "📒", cat: "AAA", title: "RADIUS / AAA", sub: "Auth, Authorization, Accounting", text: "Validates login credentials, returns the paid speed plan, and logs session usage for billing.", analogy: "Bank clerk checking ID, account tier, and logging transactions.", tips: ["Check RADIUS logs when light is good but PPPoE rejects."], flow: ["BNG / BRAS", "RADIUS Server", "Plan + Logs"] },
+    "wifi-bands": { icon: "📡", cat: "Wireless", title: "Wi-Fi 2.4 / 5 GHz", sub: "Channels & Interference", text: "2.4 GHz penetrates walls better (use channels 1, 6, 11). 5 GHz is faster with shorter range.", analogy: "2.4 GHz is a crowded local bus; 5 GHz is a fast express train.", tips: ["Always verify speed complaints over a wired LAN cable first."], flow: ["Router", "2.4 / 5 GHz", "Devices"] },
+    "sfp-sx": { icon: "🔌", cat: "Transceiver", title: "1000BASE-SX (SFP 1G)", sub: "850nm MMF · Black Latch · 550m", text: "Short-range 1 Gbps SFP using an 850 nm VCSEL laser over multimode fiber (OM2/OM3).", analogy: "A bright flashlight made for crossing a hallway, not a whole city.", tips: ["Identified by its black bail latch.", "Uses Duplex LC connector."], flow: ["1G Switch", "SFP-SX (850nm)", "MMF ≤550m"] },
+    "sfp-lx": { icon: "🔌", cat: "Transceiver", title: "1000BASE-LX/LH (SFP 1G)", sub: "1310nm SMF · Blue Latch · 10km", text: "Long-range 1 Gbps SFP using a 1310 nm laser over single-mode fiber up to 10 km.", analogy: "A focused laser pointer reaching cleanly across town.", tips: ["Blue bail latch is the industry standard for 1310 nm.", "Most common 1G metro optic."], flow: ["Switch/Router", "SFP-LX (1310nm)", "SMF ≤10km"] },
+    "sfp-zx": { icon: "🔌", cat: "Transceiver", title: "1000BASE-ZX (SFP 1G)", sub: "1550nm SMF · Green/Yellow Latch · 80km", text: "Extended long-haul 1 Gbps transceiver operating at 1550 nm for links up to 80 km.", analogy: "A high-power beacon reaching between distant cities.", tips: ["Never connect two ZX modules back-to-back without an attenuator."], flow: ["Core Router", "SFP-ZX (1550nm)", "SMF ≤80km"] },
+    "sfp-copper": { icon: "🔌", cat: "Transceiver", title: "Copper SFP (1000BASE-T)", sub: "RJ45 · Cat5e/6/6a · 30–100m", text: "Converts an optical SFP/SFP+ cage into a copper Ethernet RJ45 jack.", analogy: "A plug adapter letting a fiber socket accept a normal Ethernet cable.", tips: ["Runs slightly warmer than optical SFPs.", "10GBASE-T SFPs typically reach up to 30 m on Cat6a."], flow: ["SFP Cage", "RJ45 Copper SFP", "Cat6 ≤100m"] },
+    "sfp-bidi": { icon: "↔️", cat: "Transceiver", title: "BiDi SFP (Single-Fiber)", sub: "Simplex LC · Matched λ Pair", text: "Transmits and receives simultaneously over a single strand of fiber using two different wavelengths.", analogy: "Two people talking on a narrow road in opposite color-coded lanes.", tips: ["Always install as matched pairs (e.g., TX1310/RX1550 ↔ TX1550/RX1310)."], flow: ["BiDi A (1310→)", "1 Strand SMF", "BiDi B (←1550)"] },
+    "sfp-cwdm": { icon: "🌈", cat: "Transceiver", title: "CWDM & DWDM SFPs", sub: "Multi-Wavelength Multiplexing", text: "Color-coded wavelength SFPs allowing dozens of independent signals to share one single glass fiber.", analogy: "Multiple radio stations traveling through the same air on different frequencies.", tips: ["Requires a passive optical MUX/DEMUX filter at each end."], flow: ["λ1..λ18 SFPs", "MUX / DEMUX", "1 Fiber"] },
+    "sfp-gpon": { icon: "📡", cat: "FTTH OLT", title: "GPON OLT SFP (B+ / C+ / C++)", sub: "TX 1490 / RX 1310 · SC/UPC", text: "Powers an entire PON tree from the OLT port to up to 64/128 ONTs over passive splitters.", analogy: "A water tower feeding every house on a street with gravity alone.", tips: ["Class B+ ≈ 28 dB budget · Class C+ ≈ 32 dB budget · Class C++ ≈ 35 dB."], flow: ["OLT Slot", "GPON C+ SFP", "1:64 Splitter"] },
+    "sfp-sfpplus": { icon: "⚡", cat: "10G Optics", title: "SFP+ (10 Gbps)", sub: "SR / LR / ER / ZR", text: "The 10G evolution of SFP in the exact same physical housing, used for OLT uplinks and aggregation.", analogy: "Same compact car body with a 10× stronger engine.", tips: ["SR = 300m MMF · LR = 10km SMF · ER = 40km · ZR = 80km."], flow: ["OLT Uplink", "10G SFP+ LR", "Agg. Switch"] },
+    "sfp-sfp28": { icon: "🟣", cat: "25G Optics", title: "SFP28 (25 Gbps)", sub: "25GbE / 5G Transport", text: "Same compact footprint as SFP+, engineered for 25 Gbps single-lane signaling.", analogy: "Upgrading a single highway lane to handle bullet-train traffic.", tips: ["Common in modern data center servers and 5G fronthaul."], flow: ["Server / 5G", "25G SFP28", "Leaf Switch"] },
+    "sfp-qsfp": { icon: "🔷", cat: "40G/100G", title: "QSFP+ (40G) & QSFP28 (100G)", sub: "Quad 4-Lane · MPO / LC", text: "Bundles 4 parallel lanes (4×10G or 4×25G) in one wider hot-swappable module.", analogy: "Turning a one-lane road into a 4-lane expressway.", tips: ["SR4 uses MPO-12 ribbon fiber; LR4 uses Duplex LC WDM."], flow: ["Spine Switch", "QSFP28 100G", "Core Router"] },
+    "sfp-osfp": { icon: "🔥", cat: "400G/800G", title: "QSFP-DD & OSFP", sub: "Hyperscale / AI Cluster Optics", text: "8-lane ultra-high-density transceivers built with top cooling fins for 400G and 800G links.", analogy: "A twin-turbo 8-lane freight corridor for massive data centers.", tips: ["Integrated heatsink dissipates high optical wattage."], flow: ["AI GPU Rack", "OSFP 800G", "DC Fabric"] },
+    "dac-aoc": { icon: "➰", cat: "Interconnect", title: "DAC & AOC Cables", sub: "Direct Attach Copper / Active Optical", text: "Pre-terminated cables with transceivers molded permanently to both ends.", analogy: "An extension cord with plugs permanently fused on each end.", tips: ["DAC = cheapest & lowest latency (<7 m); AOC = lighter & longer (up to 100 m)."], flow: ["Switch Port", "DAC / AOC", "Server Port"] },
+    "legacy-gbic": { icon: "🏛️", cat: "Legacy", title: "GBIC & XFP", sub: "Older Large Form Factors", text: "GBIC (1G, SC port) and XFP (10G, LC port) were predecessors before SFP/SFP+ shrank the footprint.", analogy: "The bulky flip-phones before modern compact smartphones.", tips: ["SFP stands for 'Small Form-factor Pluggable' — invented to replace GBIC."], flow: ["GBIC (1G)", "XFP (10G)", "SFP / QSFP"] },
+    "conn-sc-upc": { icon: "🔵", cat: "Connector", title: "SC/UPC (Blue)", sub: "0° Flat Polish · Data/Ethernet", text: "Push-pull square connector with a flat/domed ferrule used on Ethernet and OLT ports.", analogy: "Two flat glasses touching cleanly head-on.", tips: ["NEVER mate directly with a green SC/APC connector."], flow: ["OLT / Switch", "SC/UPC Blue", "Patch Panel"] },
+    "conn-sc-apc": { icon: "🟢", cat: "Connector", title: "SC/APC (Green)", sub: "8° Angled Polish · FTTH/CATV", text: "Angled 8° ferrule prevents reflected light from bouncing back toward the laser source.", analogy: "An angled mirror deflecting glare safely out of your eyes.", tips: ["Standard on customer FTTH drop cables and ONT ports."], flow: ["FAT Box", "SC/APC Green", "Home ONT"] },
+    "conn-lc": { icon: "🔷", cat: "Connector", title: "LC Duplex", sub: "Small Form-Factor Latch", text: "Half the width of SC with a plastic latching clip, matching SFP/SFP+/SFP28 density.", analogy: "A mini USB compared to a full-size plug.", tips: ["Can be reversed (polarity swap) by unclipping the duplex clip."], flow: ["SFP Module", "LC Duplex", "ODF Panel"] },
+    "conn-st": { icon: "⚪", cat: "Connector", title: "ST (Bayonet)", sub: "Twist-Lock Round Ferrule", text: "Legacy spring-loaded twist-lock connector often found in older industrial campuses.", analogy: "A BNC CCTV connector adapted for glass fiber.", tips: ["Push in and twist a quarter turn to lock securely."], flow: ["Legacy Rack", "ST Bayonet", "Campus Fiber"] },
+    "conn-fc": { icon: "⚙️", cat: "Connector", title: "FC (Threaded)", sub: "Screw-On Vibration-Proof", text: "Threaded metal connector that will not wiggle loose during movement or vibration.", analogy: "A threaded garden hose fitting for precision test gear.", tips: ["Standard on OTDR and optical power meter test ports."], flow: ["OTDR Meter", "FC Screw-On", "Test Fiber"] },
+    "conn-mpo": { icon: "🧩", cat: "Connector", title: "MPO / MTP Ribbon", sub: "12 / 24 Fibers in 1 Ferrule", text: "Rectangular multi-fiber connector used for parallel 40G/100G/400G QSFP uplinks.", analogy: "A multi-lane flat ribbon cable instead of single wires.", tips: ["Keep dust caps on — one speck of dirt can degrade 12 fibers at once."], flow: ["QSFP28 SR4", "MPO-12", "Trunk Cable"] },
+    "jacket-colors": { icon: "🎨", cat: "Standards", title: "Fiber Jacket Color Codes", sub: "SMF vs MMF Identification", text: "Global color coding lets techs identify fiber core diameter and bandwidth instantly.", analogy: "Color-coded electrical wires so you never cross hot and ground.", tips: ["Yellow = Single-mode (OS1/OS2) · Orange = OM1/OM2 · Aqua = OM3/OM4 · Lime = OM5."], flow: ["Yellow SMF", "Aqua OM3/4", "Lime OM5"] }
+  };
+
+  var QUIZZES = {
+    mod1: [
+      { q: "Where does the signal convert from electrical data into laser light in an FTTH network?", opts: ["Core Router", "OLT (Optical Line Terminal)", "Customer Router", "Aggregation Switch"], a: 1, exp: "The OLT converts electrical frames into laser light to travel down the fiber cable." },
+      { q: "What does a red or blinking LOS LED on an ONT indicate?", opts: ["Wrong Wi-Fi password", "Physical fiber / loss of light signal", "DHCP disabled", "Plan expired"], a: 1, exp: "LOS means Loss of Signal — inspect for cut/bent fiber, dirty connectors, or splitter loss." },
+      { q: "Which optical power reading at the ONT is considered GOOD?", opts: ["−16 dBm", "−25 dBm", "−30 dBm", "−35 dBm"], a: 0, exp: "Healthy GPON optical power sits between −8 dBm and −23 dBm." },
+      { q: "What does DBA (Dynamic Bandwidth Assignment) do?", opts: ["Broadcasts Wi-Fi", "Assigns LAN IPs", "Schedules upstream upload turns fairly on shared fiber", "Splits light passively"], a: 2, exp: "DBA allocates upstream airtime dynamically among active ONTs sharing the same PON port." }
+    ],
+    mod2: [
+      { q: "What is the main difference between a standalone ONT and a Customer Router?", opts: ["They are identical", "ONT converts light to data; Router creates Wi-Fi, LAN, NAT, and DHCP", "Router plugs into fiber directly", "ONT always has Wi-Fi"], a: 1, exp: "A standalone ONT only converts optical signals to Ethernet; the router runs the home network." },
+      { q: "Which router feature lets many home devices share one public WAN IP?", opts: ["DHCP", "NAT", "LOS", "T-CONT"], a: 1, exp: "NAT translates private LAN addresses to the single public WAN IP." },
+      { q: "What does DHCP do automatically when a phone joins Wi-Fi?", opts: ["Splits light", "Assigns a private IP like 192.168.1.14", "Checks RADIUS", "Increases speed"], a: 1, exp: "DHCP leases private IP settings automatically with zero manual configuration." },
+      { q: "Which connection gives a stationary smart TV the steadiest performance?", opts: ["Wired Ethernet LAN cable", "Weak Wi-Fi across rooms", "Rebooting the ONT", "Changing splitter ratio"], a: 0, exp: "Wired LAN avoids wireless interference and delivers consistent throughput." }
+    ],
+    mod3: [
+      { q: "In Bridge Mode, which device handles routing and NAT?", opts: ["The ONT", "The customer router", "The splitter", "The ODF"], a: 1, exp: "In Bridge Mode, the ONT is transparent and passes traffic straight to the customer router." },
+      { q: "Which mode requires NO username and password login session?", opts: ["PPPoE", "IPoE", "RADIUS PPPoE", "Manual Auth"], a: 1, exp: "IPoE assigns connectivity directly over Ethernet via DHCP or Static IP." },
+      { q: "Which setup is the most common plug-and-play residential deployment?", opts: ["Bridge Mode", "NAT / Router Mode", "Static Only", "Manual VLAN"], a: 1, exp: "In NAT/Router Mode, the combo ONT/router comes pre-configured by the ISP." },
+      { q: "How does a WAN IP differ from a LAN IP?", opts: ["WAN faces the internet; LAN is private inside the home", "They are always the same", "LAN faces the ISP", "WAN is only for Wi-Fi"], a: 0, exp: "The WAN IP connects to the ISP/internet while LAN IPs operate privately inside the house." }
+    ],
+    mod4: [
+      { q: "What is the first step of a PPPoE login handshake?", opts: ["Discovery (PADI / PADO)", "NAT Translation", "DHCP Offer", "Optical Split"], a: 0, exp: "The router broadcasts PADI discovery to find a BNG/BRAS offering PPPoE." },
+      { q: "Which server verifies a customer’s PPPoE username and password?", opts: ["DNS Server", "RADIUS Authentication Server", "Web Server", "Home Router"], a: 1, exp: "The BNG/BRAS checks credentials and plan details against the RADIUS server." },
+      { q: "When is the WAN IP address assigned during PPPoE?", opts: ["Before power on", "After authentication succeeds and session opens", "Inside the splitter", "By the phone"], a: 1, exp: "Once RADIUS accepts the login, the BNG/BRAS opens a session and assigns an IP." },
+      { q: "In Priya’s walkthrough, what plan and IP did she receive?", opts: ["50 Mbps · 192.168.1.1", "100 Mbps Home · 103.10.24.187", "80 Mbps · 10.0.0.1", "200 Mbps · 172.16.0.5"], a: 1, exp: "Priya was authenticated on the 100 Mbps Home plan and assigned 103.10.24.187." }
+    ],
+    mod5: [
+      { q: "Where does the BNG/BRAS sit in an ISP network?", opts: ["Inside the home", "Between Core Router and Aggregation Network", "Between Splitter and ONT", "Inside the laptop"], a: 1, exp: "BNG/BRAS sits between the core backbone and the aggregation network leading to OLTs." },
+      { q: "Which of these is NOT a BNG/BRAS function?", opts: ["Authentication", "IP Assignment", "Bandwidth Control", "Converting fiber light to Wi-Fi"], a: 3, exp: "Light conversion is the ONT’s job and Wi-Fi belongs to the customer router." },
+      { q: "In Sunita’s example, which device caps her speed at 80 Mbps?", opts: ["Splitter", "BNG/BRAS", "Laptop", "ODF"], a: 1, exp: "The BNG/BRAS enforces Bandwidth Control according to the customer’s plan." },
+      { q: "What best describes the BNG/BRAS?", opts: ["Glass prism", "Security guard & traffic officer at the ISP gate", "Home printer", "Patch cord"], a: 1, exp: "It checks ID (auth), assigns badges (IP), and enforces speed limits." }
+    ],
+    mod6: [
+      { q: "What is the correct order of the 4-step DHCP process?", opts: ["Offer → Discover → Request → Ack", "Discover → Offer → Request → Acknowledge (DORA)", "Request → Offer → Discover → Ack", "Ack → Request → Offer → Discover"], a: 1, exp: "DHCP always follows DORA: Discover, Offer, Request, Acknowledge." },
+      { q: "Which DNS server returns the official IP address for a domain?", opts: ["Local Cache", "Root Server", "Authoritative Name Server", "DHCP Server"], a: 2, exp: "The Authoritative NS is the final source of truth for a domain’s IP." },
+      { q: "What happens when two routers in series both run NAT?", opts: ["Faster speed", "Double-NAT (breaks port forwarding/gaming/VPN)", "Single-mode conversion", "Disables DHCP"], a: 1, exp: "Fix Double-NAT by setting the ONT to Bridge Mode or the second router to AP Mode." },
+      { q: "What does a Router NAT Table map?", opts: ["Private IP:Port ↔ Public WAN IP:Port", "Fiber colors", "SFP temps", "Wi-Fi channels"], a: 0, exp: "Tracking ports lets replies return to the exact home device that requested them." }
+    ],
+    mod7: [
+      { q: "Which form factor is standard for 10G optical uplinks?", opts: ["SFP (1G)", "SFP+ (10G)", "Cat5 RJ45", "SC/APC Splitter"], a: 1, exp: "SFP+ is the standard hot-swappable transceiver for 10 Gbps optical links." },
+      { q: "How does a BiDi SFP work over a single fiber strand?", opts: ["Doubles voltage", "Uses two different wavelengths (TX/RX) in matched pairs", "Turns off uploads", "Uses copper"], a: 1, exp: "BiDi transmits and receives on separate wavelengths simultaneously over one strand." },
+      { q: "Which GPON OLT SFP class gives a higher (~32 dB) optical budget?", opts: ["Class B+ (~28 dB)", "Class C+ (~32 dB)", "850 nm SR", "Cat6"], a: 1, exp: "Class C+ provides a ~32 dB optical power budget for longer reach or higher splits." },
+      { q: "What does DDM/DOM let engineers monitor live?", opts: ["Wi-Fi password", "TX/RX dBm power, temperature, and voltage", "DNS records", "DHCP leases"], a: 1, exp: "DOM/DDM reports real-time transceiver health metrics directly in the CLI." }
+    ],
+    mod8: [
+      { q: "What jacket color identifies Single-Mode Fiber (SMF, 9/125 µm)?", opts: ["Orange", "Aqua", "Yellow", "Red"], a: 2, exp: "Single-mode fiber is universally color-coded yellow." },
+      { q: "Why must you NEVER mate a green APC connector with a blue UPC port?", opts: ["Wrong voltage", "8° angled vs flat polish causes heavy loss and physical damage", "Wrong IP", "Too wide"], a: 1, exp: "Mating APC and UPC scratches both ferrule tips and causes severe signal reflection." },
+      { q: "Which compact connector is standard on Ethernet SFP/SFP+ modules?", opts: ["SC", "LC", "FC", "RJ45"], a: 1, exp: "LC (Lucent Connector) is half the size of SC and fits duplex SFP cages." },
+      { q: "What does Link Fault Pass-Through (LFPT) do on a Media Converter?", opts: ["Boosts Wi-Fi", "Drops the copper port if fiber goes down so switches detect the fault", "Changes VLAN", "Cleans dust"], a: 1, exp: "LFPT propagates fiber link failures to the copper RJ45 side immediately." }
+    ],
+    mod9: [
+      { q: "A customer WAN IP is 100.64.22.10 and CCTV port forwarding fails. Why?", opts: ["Bad Wi-Fi", "Behind CGNAT (RFC 6598 shared IPv4 pool)", "Wrong jacket color", "MTU too high"], a: 1, exp: "100.64.0.0/10 is the CGNAT range; upgrade to a Static Public IP for inbound access." },
+      { q: "Why is standard PPPoE MTU 1492 instead of 1500 bytes?", opts: ["PPPoE adds an 8-byte header", "Wi-Fi strips 8 bytes", "Fiber limit", "IPv6 rule"], a: 0, exp: "1500-byte Ethernet frame minus 8-byte PPPoE header equals 1492 bytes." },
+      { q: "What does MAC Flapping on a switch usually indicate?", opts: ["Good signal", "A switching loop / rogue cable loop", "DNS fault", "Expired plan"], a: 1, exp: "The same MAC rapidly moving between ports signals a Layer 2 loop." },
+      { q: "Which alarm means the ONT lost electrical power instead of a fiber cut?", opts: ["LOS", "Dying Gasp", "Auth Failed", "CRC Error"], a: 1, exp: "Dying Gasp is sent right as the ONT loses power; LOS means loss of light." }
+    ],
+    mod10: [
+      { q: "What does 'show gpon onu state' showing 'LOS' mean?", opts: ["Power off", "Physical loss of optical signal / fiber cut", "Password wrong", "Healthy"], a: 1, exp: "LOS indicates the OLT/ONT lost optical light; inspect the fiber path." },
+      { q: "If 'ping 8.8.8.8' succeeds with 0% loss but websites won’t load by name, check:", opts: ["DNS resolution", "Fiber splitter", "Power adapter", "MTU 500"], a: 0, exp: "Raw IP reachability works, so the fault is almost certainly DNS." },
+      { q: "What does 'Rx Power: -18.30 dBm' in 'show optical-power' mean?", opts: ["Fiber cut", "Healthy / Good optical signal", "Too weak", "No light"], a: 1, exp: "−18.30 dBm sits squarely inside the good range (−8 to −23 dBm)." },
+      { q: "When should L1 escalate to the Field Fiber Team (via L2)?", opts: ["Customer forgot Wi-Fi password", "Physical LOS / low Rx (< −27 dBm) confirmed on OLT", "Single phone offline", "Billing question"], a: 1, exp: "Physical fiber faults verified on the OLT are dispatched to the field team." }
+    ]
+  };
+
+  var quizState = {};
+  Object.keys(QUIZZES).forEach(function (k) { quizState[k] = {}; });
+
+  var currentView = "overview";
+  var sidebar = document.getElementById("sidebar");
+  var mobileBackdrop = document.getElementById("mobileBackdrop");
+  var breadcrumbCurrent = document.getElementById("breadcrumbCurrent");
+  var prevBtn = document.getElementById("prevBtn");
+  var nextBtn = document.getElementById("nextBtn");
+  var prevTitle = document.getElementById("prevTitle");
+  var nextTitle = document.getElementById("nextTitle");
+  var themeBtn = document.getElementById("themeBtn");
+
+  function setSidebarOpen(open) {
+    if (!sidebar || !mobileBackdrop) return;
+    sidebar.classList.toggle("open", open);
+    mobileBackdrop.classList.toggle("open", open);
+  }
+
+  function navigateTo(viewId, updateHash) {
+    var idx = -1;
+    for (var i = 0; i < ROUTES.length; i++) {
+      if (ROUTES[i].id === viewId) { idx = i; break; }
+    }
+    if (idx === -1) { idx = 0; viewId = "overview"; }
+    currentView = viewId;
+
+    document.querySelectorAll(".view-panel").forEach(function (p) {
+      p.classList.remove("active");
+    });
+    var activePanel = document.getElementById("view-" + viewId);
+    if (activePanel) activePanel.classList.add("active");
+
+    document.querySelectorAll(".nav-item").forEach(function (btn) {
+      btn.classList.toggle("active", btn.getAttribute("data-view") === viewId);
+    });
+
+    if (breadcrumbCurrent) breadcrumbCurrent.textContent = ROUTES[idx].title;
+
+    if (prevBtn && prevTitle) {
+      if (idx > 0) {
+        prevBtn.style.visibility = "visible";
+        prevTitle.textContent = ROUTES[idx - 1].title;
+      } else {
+        prevBtn.style.visibility = "hidden";
+      }
+    }
+    if (nextBtn && nextTitle) {
+      if (idx < ROUTES.length - 1) {
+        nextBtn.style.visibility = "visible";
+        nextTitle.textContent = ROUTES[idx + 1].title;
+      } else {
+        nextBtn.style.visibility = "hidden";
+      }
+    }
+
+    setSidebarOpen(false);
+    if (updateHash !== false) {
+      try { history.replaceState(null, "", "#" + viewId); } catch (e) {}
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function applyTheme(isDark) {
+    document.documentElement.classList.toggle("dark", isDark);
+    if (themeBtn) themeBtn.textContent = isDark ? "☀️" : "🌙";
+  }
+  function initTheme() {
+    var saved = null;
+    try { saved = localStorage.getItem("ftth_hub_theme"); } catch (e) {}
+    var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    applyTheme(saved === "dark" || (!saved && prefersDark));
+  }
+  if (themeBtn) {
+    themeBtn.addEventListener("click", function () {
+      var nextDark = !document.documentElement.classList.contains("dark");
+      applyTheme(nextDark);
+      try { localStorage.setItem("ftth_hub_theme", nextDark ? "dark" : "light"); } catch (e) {}
+    });
+  }
+
+  var searchInput = document.getElementById("searchInput");
+  if (searchInput) {
+    searchInput.addEventListener("input", function () {
+      var q = (searchInput.value || "").trim().toLowerCase();
+      document.querySelectorAll("#sidebarNav .nav-item").forEach(function (btn) {
+        if (btn.getAttribute("data-view") === "overview") return;
+        var hay = (btn.textContent + " " + (btn.getAttribute("data-keywords") || "")).toLowerCase();
+        btn.style.display = (!q || hay.indexOf(q) !== -1) ? "" : "none";
+      });
+      document.querySelectorAll("#homeCardsGrid .module-card").forEach(function (card) {
+        var hay = (card.textContent + " " + (card.getAttribute("data-keywords") || "")).toLowerCase();
+        card.style.display = (!q || hay.indexOf(q) !== -1) ? "" : "none";
+      });
+    });
+  }
+
+  document.addEventListener("click", function (e) {
+    var navBtn = e.target.closest("[data-view]");
+    if (navBtn && navBtn.classList.contains("nav-item")) {
+      navigateTo(navBtn.getAttribute("data-view"));
+      return;
+    }
+    var targetBtn = e.target.closest("[data-view-target]");
+    if (targetBtn) {
+      navigateTo(targetBtn.getAttribute("data-view-target"));
+      return;
+    }
+    var studyEl = e.target.closest("[data-study]");
+    if (studyEl) {
+      openDrawer(studyEl.getAttribute("data-study"));
+    }
+  });
+
+  var hamburgerBtn = document.getElementById("hamburgerBtn");
+  if (hamburgerBtn) hamburgerBtn.addEventListener("click", function () { setSidebarOpen(true); });
+  if (mobileBackdrop) mobileBackdrop.addEventListener("click", function () { setSidebarOpen(false); });
+  var printBtn = document.getElementById("printBtn");
+  if (printBtn) printBtn.addEventListener("click", function () { window.print(); });
+  if (prevBtn) {
+    prevBtn.addEventListener("click", function () {
+      var idx = ROUTES.findIndex(function (r) { return r.id === currentView; });
+      if (idx > 0) navigateTo(ROUTES[idx - 1].id);
+    });
+  }
+  if (nextBtn) {
+    nextBtn.addEventListener("click", function () {
+      var idx = ROUTES.findIndex(function (r) { return r.id === currentView; });
+      if (idx >= 0 && idx < ROUTES.length - 1) navigateTo(ROUTES[idx + 1].id);
+    });
+  }
+
+  var drawerBackdrop = document.getElementById("drawerBackdrop");
+  var drawerPanel = document.getElementById("drawerPanel");
+
+  function openDrawer(key) {
+    var d = STUDY[key];
+    if (!d || !drawerBackdrop || !drawerPanel) return;
+    document.getElementById("drawerIcon").textContent = d.icon;
+    document.getElementById("drawerCat").textContent = d.cat;
+    document.getElementById("drawerTitle").textContent = d.title;
+    document.getElementById("drawerSub").textContent = d.sub;
+
+    var flowHtml = (d.flow || []).map(function (s, i, arr) {
+      var cls = i === 1 ? "mini-node focus" : "mini-node";
+      var arrow = i < arr.length - 1 ? '<span style="color:var(--blue); font-weight:800;">→</span>' : "";
+      return '<div class="' + cls + '">' + s + "</div>" + arrow;
+    }).join("");
+
+    var tipsHtml = (d.tips || []).map(function (t) {
+      return '<li style="margin-bottom:6px;">' + t + "</li>";
+    }).join("");
+
+    document.getElementById("drawerBody").innerHTML =
+      '<div><div style="font-size:11px;font-weight:800;text-transform:uppercase;color:var(--sub);margin-bottom:6px;">In Plain Words</div><p style="margin:0;">' + d.text + "</p></div>" +
+      '<div><div style="font-size:11px;font-weight:800;text-transform:uppercase;color:var(--sub);margin-bottom:6px;">Where It Fits</div><div class="drawer-mini-diagram">' + flowHtml + "</div></div>" +
+      '<div class="callout" style="margin-top:0;"><div style="font-size:11px;font-weight:800;text-transform:uppercase;margin-bottom:4px;">💡 Real-World Analogy</div>' + d.analogy + "</div>" +
+      '<div><div style="font-size:11px;font-weight:800;text-transform:uppercase;color:var(--sub);margin-bottom:6px;">Key Intern Takeaways</div><ul style="margin:0;padding-left:18px;color:var(--sub);">' + tipsHtml + "</ul></div>";
+
+    drawerBackdrop.classList.add("open");
+    drawerPanel.classList.add("open");
+  }
+
+  function closeDrawer() {
+    if (drawerBackdrop) drawerBackdrop.classList.remove("open");
+    if (drawerPanel) drawerPanel.classList.remove("open");
+  }
+  var drawerCloseBtn = document.getElementById("drawerCloseBtn");
+  var drawerGotItBtn = document.getElementById("drawerGotItBtn");
+  if (drawerCloseBtn) drawerCloseBtn.addEventListener("click", closeDrawer);
+  if (drawerGotItBtn) drawerGotItBtn.addEventListener("click", closeDrawer);
+  if (drawerBackdrop) drawerBackdrop.addEventListener("click", closeDrawer);
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") { closeDrawer(); setSidebarOpen(false); }
+  });
+
+  var LETTERS = ["A", "B", "C", "D"];
+
+  function updateGlobalProgress() {
+    var totalQ = 0, totalAnswered = 0, totalCorrect = 0;
+    Object.keys(QUIZZES).forEach(function (modId) {
+      var list = QUIZZES[modId];
+      var st = quizState[modId];
+      var modCorrect = 0, modAnswered = 0;
+      totalQ += list.length;
+      list.forEach(function (q, idx) {
+        if (st[idx] !== undefined) {
+          modAnswered++; totalAnswered++;
+          if (st[idx] === q.a) { modCorrect++; totalCorrect++; }
+        }
+      });
+      var hubBadge = document.getElementById("hub-badge-" + modId);
+      if (hubBadge) {
+        hubBadge.textContent = modAnswered === list.length ? "Quiz: " + modCorrect + "/4 Done" : "Quiz: " + modCorrect + "/4";
+        hubBadge.className = "badge-pill" + (modAnswered === list.length ? " good" : "");
+      }
+    });
+    var pct = totalQ ? Math.round((totalCorrect / totalQ) * 100) : 0;
+    var sText = document.getElementById("sidebarProgressText");
+    var sBar = document.getElementById("sidebarProgressBar");
+    var oBadge = document.getElementById("overviewProgressBadge");
+    var oBar = document.getElementById("overviewProgressBar");
+    if (sText) sText.textContent = totalCorrect + " / " + totalQ;
+    if (sBar) sBar.style.width = pct + "%";
+    if (oBadge) oBadge.textContent = totalAnswered + " / " + totalQ + " Answered (" + totalCorrect + " Correct)";
+    if (oBar) oBar.style.width = pct + "%";
+  }
+
+  function renderQuiz(modId) {
+    var container = document.getElementById("quiz-" + modId);
+    if (!container || !QUIZZES[modId]) return;
+    var list = QUIZZES[modId];
+    var st = quizState[modId];
+    var correct = 0, answered = 0;
+    list.forEach(function (q, i) {
+      if (st[i] !== undefined) { answered++; if (st[i] === q.a) correct++; }
+    });
+
+    var html = '<div class="quiz-section">' +
+      '<div class="quiz-header">' +
+        '<div><h2>✅ Check Your Understanding</h2><div class="text-sub" style="font-size:12.5px;">Answer all 4 scenario questions to test this module.</div></div>' +
+        '<div class="quiz-controls">' +
+          '<span class="quiz-score-pill' + (answered === list.length ? " complete" : "") + '">Score: ' + correct + " / " + list.length + "</span>" +
+          '<button type="button" class="quiz-reset-btn" data-reset-quiz="' + modId + '">↺ Reset Quiz</button>' +
+        "</div>" +
+      "</div>";
+
+    list.forEach(function (item, qIdx) {
+      var picked = st[qIdx];
+      var locked = picked !== undefined;
+      html += '<div class="quiz-q-card"><p class="quiz-q-title">' + (qIdx + 1) + ". " + item.q + '</p><div class="quiz-options">';
+      item.opts.forEach(function (optText, oIdx) {
+        var cls = "quiz-opt";
+        if (locked) {
+          if (oIdx === item.a) cls += " correct";
+          else if (oIdx === picked) cls += " wrong";
+        }
+        html += '<button type="button" class="' + cls + '" data-quiz-mod="' + modId + '" data-q-idx="' + qIdx + '" data-o-idx="' + oIdx + '"' + (locked ? " disabled" : "") + '>' +
+          '<span class="opt-letter">' + LETTERS[oIdx] + "</span><span>" + optText + "</span></button>";
+      });
+      html += "</div>";
+      if (locked) {
+        var isRight = picked === item.a;
+        html += '<div class="quiz-explanation"><strong>' + (isRight ? "Correct! " : "Not quite — ") + "</strong>" + item.exp + "</div>";
+      }
+      html += "</div>";
+    });
+    html += "</div>";
+    container.innerHTML = html;
+    updateGlobalProgress();
+  }
+
+  document.addEventListener("click", function (e) {
+    var optBtn = e.target.closest("[data-quiz-mod]");
+    if (optBtn && !optBtn.disabled) {
+      var m = optBtn.getAttribute("data-quiz-mod");
+      var q = parseInt(optBtn.getAttribute("data-q-idx"), 10);
+      var o = parseInt(optBtn.getAttribute("data-o-idx"), 10);
+      quizState[m][q] = o;
+      renderQuiz(m);
+      return;
+    }
+    var resetBtn = e.target.closest("[data-reset-quiz]");
+    if (resetBtn) {
+      var mod = resetBtn.getAttribute("data-reset-quiz");
+      quizState[mod] = {};
+      renderQuiz(mod);
+    }
+  });
+
+  initTheme();
+  Object.keys(QUIZZES).forEach(renderQuiz);
+  var hash = (window.location.hash || "").replace("#", "");
+  navigateTo(ROUTES.some(function (r) { return r.id === hash; }) ? hash : "overview", false);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,209 @@
+import { ArrowRight, RefreshCw } from 'lucide-react';
+import { CustomVisual } from './DiagramVisuals';
+import type { ActiveModuleQuiz, ModuleGroupId, TrainingModule } from '../types/training';
+
+interface OverviewHubProps {
+  modules: TrainingModule[];
+  quizzes: Record<string, ActiveModuleQuiz>;
+  searchQuery: string;
+  onSelectModule: (id: string) => void;
+  onSelectStudy: (id: string) => void;
+  onShuffleAll: () => void;
+  totalCorrect: number;
+  totalSlots: number;
+  totalBankSize: number;
+}
+
+const GROUP_ORDER: { id: ModuleGroupId; label: string; description: string }[] = [
+  {
+    id: 'core',
+    label: 'Core FTTH Foundations',
+    description: 'End-to-end fiber signal flow, home routers, connection modes, PPPoE, and BNG/BRAS.',
+  },
+  {
+    id: 'hardware',
+    label: 'Hardware, Optics & Field Guides',
+    description: 'DHCP/DNS/NAT, SFP transceivers, patch cords, connectors, jacket colors, and the Media Converter & SFP field guide.',
+  },
+  {
+    id: 'operations',
+    label: 'L1 / L2 Operations, OLTs & Router Setup',
+    description: 'OSI layers, alarms, CLI diagnostics, OLTs, simple router setup diagrams (Mod 13), MikroTik v7 (Mod 14), and the config simulator + 42U server rack (Mod 15).',
+  },
+];
+
+export function OverviewHub({
+  modules,
+  quizzes,
+  searchQuery,
+  onSelectModule,
+  onSelectStudy,
+  onShuffleAll,
+  totalCorrect,
+  totalSlots,
+  totalBankSize,
+}: OverviewHubProps) {
+  const q = searchQuery.trim().toLowerCase();
+  const visibleModules = q
+    ? modules.filter(
+        (m) =>
+          m.title.toLowerCase().includes(q) ||
+          m.shortTitle.toLowerCase().includes(q) ||
+          m.summary.toLowerCase().includes(q) ||
+          m.keywords.toLowerCase().includes(q)
+      )
+    : modules;
+
+  const progressPct = totalSlots > 0 ? Math.round((totalCorrect / totalSlots) * 100) : 0;
+
+  return (
+    <div className="panel-enter space-y-10">
+      <section className="rounded-2xl border border-[var(--line)] bg-gradient-to-br from-[#ffffff] via-[#f0f9ff] to-[#d9effe] dark:from-[#0f1f30] dark:via-[#0f2236] dark:to-[#0c263f] p-7 sm:p-9">
+        <p className="text-xs font-mono uppercase tracking-wider text-[var(--accent-primary)]">
+          Unified Onboarding · HTML Hub + All 3 PDF Field Guides
+        </p>
+        <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-[var(--ink)] mt-2.5 max-w-2xl leading-[1.15]">
+          FTTH &amp; ISP Intern Training Hub
+        </h1>
+        <p className="text-base text-[var(--ink-secondary)] mt-4 max-w-2xl leading-relaxed">
+          Everything a new L1/L2 intern or field technician needs in plain English — combining the
+          FTTH &amp; ISP web hub, FTTH Network Training Guide PDF, Media Converters &amp; SFP Field
+          Guide PDF, OLT provisioning deep-dive, simple step-by-step wiring diagrams for all 8
+          router types (Module 13), MikroTik RouterOS v7 guide (Module 14), an interactive simulator
+          &amp; detailed 42U ISP server rack (Module 15), and a {totalBankSize}-question randomized
+          MCQ bank.
+        </p>
+
+        <div className="flex flex-wrap items-center gap-3 mt-6">
+          <button
+            type="button"
+            onClick={() => onSelectModule('mod1')}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[var(--accent-primary)] text-white text-sm font-semibold hover:opacity-90 transition-opacity cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]"
+          >
+            Start Module 1
+            <ArrowRight className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={onShuffleAll}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-[var(--line)] bg-[var(--canvas)] text-sm font-medium text-[var(--ink)] hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]"
+          >
+            <RefreshCw className="w-4 h-4" />
+            Shuffle All Quizzes
+          </button>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 mt-8 pt-6 border-t border-[var(--line)]">
+          <div>
+            <p className="text-2xl font-bold text-[var(--ink)] tabular-nums">{modules.length}</p>
+            <p className="text-xs text-[var(--ink-muted)] mt-0.5">Complete Modules</p>
+          </div>
+          <div>
+            <p className="text-2xl font-bold text-[var(--ink)] tabular-nums">{totalBankSize}</p>
+            <p className="text-xs text-[var(--ink-muted)] mt-0.5">Unique MCQ Pool</p>
+          </div>
+          <div>
+            <p className="text-2xl font-bold text-[var(--ink)] tabular-nums">
+              {totalCorrect}/{totalSlots}
+            </p>
+            <p className="text-xs text-[var(--ink-muted)] mt-0.5">Current Round Score</p>
+          </div>
+          <div>
+            <p className="text-2xl font-bold text-[var(--accent-primary)] tabular-nums">
+              {progressPct}%
+            </p>
+            <p className="text-xs text-[var(--ink-muted)] mt-0.5">Mastery Progress</p>
+          </div>
+        </div>
+      </section>
+
+      {GROUP_ORDER.map((group) => {
+        const items = visibleModules.filter((m) => m.group === group.id);
+        if (items.length === 0) return null;
+
+        return (
+          <section key={group.id} className="space-y-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 pb-2 border-b border-[var(--line)]">
+              <h2 className="text-xl font-bold text-[var(--ink)]">{group.label}</h2>
+              <p className="text-sm text-[var(--ink-muted)]">{group.description}</p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {items.map((m) => {
+                const qState = quizzes[m.id];
+                const correct = qState
+                  ? qState.questions.reduce(
+                      (sum, item, i) => sum + (qState.answers[i] === item.correctIndex ? 1 : 0),
+                      0
+                    )
+                  : 0;
+                const answered = qState ? Object.keys(qState.answers).length : 0;
+                const total = qState ? qState.questions.length : 4;
+
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => onSelectModule(m.id)}
+                    className="group text-left rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 study-node flex flex-col justify-between cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2 text-xs font-mono text-[var(--ink-muted)] mb-2">
+                        <span className="tabular-nums">
+                          MODULE {String(m.number).padStart(2, '0')} · {m.readTime}
+                        </span>
+                        <span
+                          className={`tabular-nums ${
+                            answered === total && correct === total
+                              ? 'text-[var(--good)] font-semibold'
+                              : ''
+                          }`}
+                        >
+                          {answered > 0 ? `Score ${correct}/${total}` : `Round ${qState?.round ?? 1}`}
+                        </span>
+                      </div>
+                      <h3 className="text-lg font-bold text-[var(--ink)] group-hover:text-[var(--accent-primary)] transition-colors leading-snug">
+                        {m.title}
+                      </h3>
+                      <p className="text-sm text-[var(--ink-secondary)] mt-2 leading-relaxed">
+                        {m.summary}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 mt-4 pt-3 border-t border-[var(--line)]">
+                      <span className="text-xs text-[var(--ink-muted)] truncate">
+                        {m.sourceNote}
+                      </span>
+                      <ArrowRight className="w-4 h-4 text-[var(--ink-muted)] group-hover:text-[var(--accent-primary)] group-hover:translate-x-0.5 transition-all shrink-0" />
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        );
+      })}
+
+      {visibleModules.length === 0 && (
+        <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-8 text-center">
+          <p className="text-sm text-[var(--ink-secondary)]">
+            No modules match &ldquo;{searchQuery}&rdquo;. Try searching for GPON, PPPoE, SFP, BiDi,
+            APC, or CLI.
+          </p>
+        </div>
+      )}
+
+      <section className="space-y-4 pt-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 pb-2 border-b border-[var(--line)]">
+          <h2 className="text-xl font-bold text-[var(--ink)]">
+            Complete 42U ISP Server Rack (Inside the POP)
+          </h2>
+          <p className="text-sm text-[var(--ink-muted)]">
+            From top cooling fans and Core Router down to the OLT, ODF, PDU, and UPS battery bank — click any bay for details.
+          </p>
+        </div>
+        <CustomVisual visualId="isp-server-rack-detailed" onSelectStudy={onSelectStudy} />
+      </section>
+    </div>
+  );
+}

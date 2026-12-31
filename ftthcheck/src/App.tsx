@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Menu } from 'lucide-react';
+import { onAuthStateChanged, type User } from 'firebase/auth';
 import { LeaderboardView } from './components/LeaderboardView';
 import { ModuleView } from './components/ModuleView';
 import { OverviewHub } from './components/OverviewHub';
@@ -15,6 +16,7 @@ import {
 import { RouterLabView } from './components/RouterLabView';
 import { Sidebar } from './components/Sidebar';
 import { StudyDrawer } from './components/StudyDrawer';
+import { auth } from './firebase';
 import {
   QUIZ_BANKS,
   TOTAL_BANK_SIZE,
@@ -46,6 +48,8 @@ export default function App() {
   const [quizzes, setQuizzes] = useState<Record<string, ActiveModuleQuiz>>(() =>
     initializeAllQuizzes()
   );
+  const [user, setUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState(false);
   const [routerScores, setRouterScores] = useState<Record<RouterProfileId, number>>(() =>
     readStoredRouterScores()
   );
@@ -68,6 +72,14 @@ export default function App() {
       // Ignore storage errors
     }
   }, [routerScores]);
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      setUser(currentUser);
+      setAuthReady(true);
+    });
+    return unsubscribe;
+  }, []);
 
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     try {
@@ -258,6 +270,8 @@ export default function App() {
         <div className="max-w-5xl mx-auto px-5 sm:px-8 py-8 sm:py-10">
           {activeView === 'leaderboard' ? (
             <LeaderboardView
+              user={user}
+              authReady={authReady}
               totalCorrect={totalCorrect}
               bestQuizScore={effectiveBestQuizScore}
               totalSlots={TOTAL_QUIZ_SLOTS}

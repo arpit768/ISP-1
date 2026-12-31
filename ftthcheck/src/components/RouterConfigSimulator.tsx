@@ -1,79 +1,45 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
+  Award,
   Check,
   CheckCircle2,
   Copy,
   Info,
   Play,
   RotateCcw,
+  Save,
   Terminal,
   Wrench,
   XCircle,
 } from 'lucide-react';
+import {
+  CoreRouterUiSimulator,
+  type CoreRouterId,
+  type CoreSimConfig,
+} from './CoreRouterUiSimulator';
+import { OnuWebUiSimulator } from './OnuWebUiSimulator';
+import {
+  createOnuBrokenPreset,
+  createOnuValidPreset,
+  evaluateOnuBrand,
+  generateOnuSummary,
+  ONU_BRAND_MAP,
+  ONU_BRAND_METAS,
+  type OnuBrandConfig,
+  type OnuBrandId,
+} from '../data/onuBrandPresets';
 
-type RouterProfileId =
-  | 'home-wifi'
-  | 'bdcom-onu'
-  | 'mikrotik-dhcp'
-  | 'mikrotik-static'
-  | 'mikrotik-pppoe'
-  | 'ap-mode'
-  | 'mesh-wifi'
-  | 'business-edge';
+export type RouterProfileId = CoreRouterId | OnuBrandId;
 
-interface SimConfig {
-  // Common LAN / MikroTik
-  lanBridgeName: string;
-  ether1InBridge: boolean;
-  lanGateway: string;
-  dhcpEnabled: boolean;
-  dhcpPool: string;
-  // MikroTik WAN
-  dhcpDefaultRoute: boolean;
-  dhcpPeerDns: boolean;
-  staticWanIp: string;
-  staticGateway: string;
-  pppoeInterfaceName: string;
-  pppoeUser: string;
-  pppoePass: string;
-  pppoeDefaultRoute: boolean;
-  // NAT / DNS / Firewall / Security
-  natEnabled: boolean;
-  natOutInterface: 'ether1' | 'pppoe-out1' | 'bridge-LAN' | 'none';
-  dnsServer: string;
-  dnsRemoteRequests: boolean;
-  firewallOrder: 'accept-first' | 'drop-first' | 'none';
-  adminPassword: string;
-  safeMode: boolean;
-  backupTaken: boolean;
-  // BD-COM ONU
-  onuMode: 'bridge' | 'router';
-  onuVlan: string;
-  onuRxPower: string;
-  onuRegistered: boolean;
-  // Home Wi-Fi Router
-  homeCablePort: 'wan' | 'lan';
-  homeWanType: 'pppoe' | 'dhcp';
-  homeWifiSsid: string;
-  homeWifiPass: string;
-  // AP Mode (2nd router)
-  apModeEnabled: boolean;
-  apDhcpOff: boolean;
-  apIp: string;
-  apUplinkPort: 'lan-to-lan' | 'lan-to-wan';
-  // Mesh Wi-Fi
-  meshMainBridge: boolean;
-  meshSatelliteLink: 'wired-backhaul' | 'good-wifi' | 'too-far';
-  meshSameName: boolean;
-  meshFirmwareUpdated: boolean;
-  // Business Edge / Dual-WAN / VLAN
-  bizWan1Up: boolean;
-  bizWan2Failover: boolean;
-  bizOfficeVlan: string;
-  bizGuestVlan: string;
-  bizGuestIsolated: boolean;
+export const MARKS_PER_ROUTER = 10;
+export const ROUTER_LAB_STORAGE_KEY = 'ftth_hub_router_lab_scores';
+
+export interface RouterConfigSimulatorProps {
+  savedScores?: Record<RouterProfileId, number>;
+  onSaveRouterScore?: (id: RouterProfileId, score: number) => void;
+  onResetAllScores?: () => void;
 }
 
 interface CheckResult {
@@ -84,8 +50,9 @@ interface CheckResult {
   fixWhere: string;
 }
 
-interface ProfileMeta {
+export interface RouterProfileMeta {
   id: RouterProfileId;
+  group: 'core' | 'onu';
   short: string;
   title: string;
   subtitle: string;
@@ -94,9 +61,10 @@ interface ProfileMeta {
   testGateway: string;
 }
 
-const PROFILES: ProfileMeta[] = [
+const CORE_ROUTER_PROFILES: RouterProfileMeta[] = [
   {
     id: 'home-wifi',
+    group: 'core',
     short: 'Home Wi-Fi Router',
     title: 'Standard Home Wi-Fi Router (Router / NAT Mode)',
     subtitle: 'TP-Link, Tenda, D-Link, ASUS, etc. plugged into the ISP box',
@@ -107,6 +75,7 @@ const PROFILES: ProfileMeta[] = [
   },
   {
     id: 'bdcom-onu',
+    group: 'core',
     short: 'ISP / BD-COM ONU',
     title: 'ISP / BD-COM ONU Optical Handoff',
     subtitle: 'The small fiber box connecting glass light to Ethernet',
@@ -117,9 +86,10 @@ const PROFILES: ProfileMeta[] = [
   },
   {
     id: 'mikrotik-dhcp',
+    group: 'core',
     short: 'MikroTik 7A · DHCP',
     title: 'MikroTik RouterOS v7 — Automatic IP (DHCP WAN)',
-    subtitle: 'ISP/ONU gives an internet IP automatically on ether1',
+    subtitle: 'WinBox 4 · ISP/ONU gives an internet IP automatically on ether1',
     plainGuide:
       'Use this when your ISP does not give you a username/password or fixed IP. Plug the ISP cable into ether1, turn on DHCP Client, group ether2–5 into bridge-LAN, and turn on NAT masquerade so all devices get online.',
     bestFor: 'Offices or homes behind a modem/ONU that hands out IPs automatically.',
@@ -127,9 +97,10 @@ const PROFILES: ProfileMeta[] = [
   },
   {
     id: 'mikrotik-static',
+    group: 'core',
     short: 'MikroTik 7B · Static',
     title: 'MikroTik RouterOS v7 — Fixed / Static IP WAN',
-    subtitle: 'ISP gives a fixed IP (e.g., 10.10.10.2/30) and gateway',
+    subtitle: 'WinBox 4 · ISP gives a fixed IP (e.g., 10.10.10.2/30) and gateway',
     plainGuide:
       'Just like a building with a permanent street address, your ISP gives you exact numbers to type in. Double-check every digit of the IP, subnet (/30), and gateway — even one typo stops internet completely.',
     bestFor: 'Business lines, CCTV remote servers, and dedicated leased links.',
@@ -137,9 +108,10 @@ const PROFILES: ProfileMeta[] = [
   },
   {
     id: 'mikrotik-pppoe',
+    group: 'core',
     short: 'MikroTik 7C · PPPoE',
     title: 'MikroTik RouterOS v7 — PPPoE Login WAN',
-    subtitle: 'Connects with ISP username & password via pppoe-out1',
+    subtitle: 'WinBox 4 · Connects with ISP username & password via pppoe-out1',
     plainGuide:
       'PPPoE is like a login screen for your router. The router signs into the ISP through a virtual tunnel called pppoe-out1 — so remember to point your NAT masquerade rule at pppoe-out1, NOT ether1!',
     bestFor: 'Most FTTH broadband home & office connections.',
@@ -147,6 +119,7 @@ const PROFILES: ProfileMeta[] = [
   },
   {
     id: 'ap-mode',
+    group: 'core',
     short: 'AP Mode (2nd Router)',
     title: 'Second Router as Wi-Fi Access Point (AP Mode)',
     subtitle: 'Extends Wi-Fi to another floor or room without Double NAT',
@@ -157,6 +130,7 @@ const PROFILES: ProfileMeta[] = [
   },
   {
     id: 'mesh-wifi',
+    group: 'core',
     short: 'Mesh Wi-Fi System',
     title: 'Whole-Home Mesh Wi-Fi (Main Node + Satellite)',
     subtitle: 'Seamless roaming across big homes under one Wi-Fi name',
@@ -167,6 +141,7 @@ const PROFILES: ProfileMeta[] = [
   },
   {
     id: 'business-edge',
+    group: 'core',
     short: 'Business / Dual-WAN',
     title: 'Business Edge Router (Backup WAN & Guest VLAN)',
     subtitle: 'Keeps offices online with failover + separates guest Wi-Fi',
@@ -177,7 +152,69 @@ const PROFILES: ProfileMeta[] = [
   },
 ];
 
-const BASE_VALID: SimConfig = {
+const ONU_PROFILES: RouterProfileMeta[] = ONU_BRAND_METAS.map((b) => ({
+  id: b.id,
+  group: 'onu',
+  short: b.short,
+  title: b.title,
+  subtitle: b.subtitle,
+  plainGuide: b.plainGuide,
+  bestFor: b.bestFor,
+  testGateway: b.testGateway,
+}));
+
+export const ROUTER_PROFILES: RouterProfileMeta[] = [...CORE_ROUTER_PROFILES, ...ONU_PROFILES];
+export const ROUTER_PROFILES_COUNT = ROUTER_PROFILES.length;
+export const CORE_PROFILES_COUNT = CORE_ROUTER_PROFILES.length;
+export const ONU_PROFILES_COUNT = ONU_PROFILES.length;
+export const TOTAL_ROUTER_LAB_MARKS = ROUTER_PROFILES_COUNT * MARKS_PER_ROUTER;
+
+function isOnuBrandId(id: RouterProfileId): id is OnuBrandId {
+  return id.startsWith('onu-');
+}
+
+export function createEmptyRouterScores(): Record<RouterProfileId, number> {
+  const obj = {} as Record<RouterProfileId, number>;
+  for (const p of ROUTER_PROFILES) {
+    obj[p.id] = 0;
+  }
+  return obj;
+}
+
+export function readStoredRouterScores(): Record<RouterProfileId, number> {
+  const base = createEmptyRouterScores();
+  try {
+    const raw = localStorage.getItem(ROUTER_LAB_STORAGE_KEY);
+    if (!raw) return base;
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object') {
+      for (const p of ROUTER_PROFILES) {
+        const val = Number((parsed as Record<string, unknown>)[p.id]);
+        if (Number.isFinite(val)) {
+          base[p.id] = Math.min(MARKS_PER_ROUTER, Math.max(0, Math.round(val)));
+        }
+      }
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  return base;
+}
+
+function calculateRouterMarks(results: CheckResult[]): number {
+  if (results.length === 0) return 0;
+  const allPass = results.every((r) => r.status === 'pass');
+  if (allPass) return MARKS_PER_ROUTER;
+  const earned = results.reduce((sum, r) => {
+    if (r.status === 'pass') return sum + 1;
+    if (r.status === 'warn') return sum + 0.5;
+    return sum;
+  }, 0);
+  const rawScore = Math.round((earned / results.length) * MARKS_PER_ROUTER);
+  return Math.min(MARKS_PER_ROUTER - 1, Math.max(0, rawScore));
+}
+
+const BASE_CORE_VALID: CoreSimConfig = {
   lanBridgeName: 'bridge-LAN',
   ether1InBridge: false,
   lanGateway: '192.168.88.1/24',
@@ -222,26 +259,26 @@ const BASE_VALID: SimConfig = {
   bizGuestIsolated: true,
 };
 
-const VALID_PRESETS: Record<RouterProfileId, SimConfig> = {
-  'home-wifi': { ...BASE_VALID },
-  'bdcom-onu': { ...BASE_VALID },
-  'mikrotik-dhcp': { ...BASE_VALID, natOutInterface: 'ether1' },
-  'mikrotik-static': { ...BASE_VALID, dnsServer: '1.1.1.1', natOutInterface: 'ether1' },
-  'mikrotik-pppoe': { ...BASE_VALID, natOutInterface: 'pppoe-out1' },
-  'ap-mode': { ...BASE_VALID },
-  'mesh-wifi': { ...BASE_VALID },
-  'business-edge': { ...BASE_VALID },
+const CORE_VALID_PRESETS: Record<CoreRouterId, CoreSimConfig> = {
+  'home-wifi': { ...BASE_CORE_VALID },
+  'bdcom-onu': { ...BASE_CORE_VALID },
+  'mikrotik-dhcp': { ...BASE_CORE_VALID, natOutInterface: 'ether1' },
+  'mikrotik-static': { ...BASE_CORE_VALID, dnsServer: '1.1.1.1', natOutInterface: 'ether1' },
+  'mikrotik-pppoe': { ...BASE_CORE_VALID, natOutInterface: 'pppoe-out1' },
+  'ap-mode': { ...BASE_CORE_VALID },
+  'mesh-wifi': { ...BASE_CORE_VALID },
+  'business-edge': { ...BASE_CORE_VALID },
 };
 
-const BROKEN_PRESETS: Record<RouterProfileId, SimConfig> = {
+const CORE_BROKEN_PRESETS: Record<CoreRouterId, CoreSimConfig> = {
   'home-wifi': {
-    ...BASE_VALID,
+    ...BASE_CORE_VALID,
     homeCablePort: 'lan',
     homeWifiPass: '1234',
     adminPassword: 'admin',
   },
   'bdcom-onu': {
-    ...BASE_VALID,
+    ...BASE_CORE_VALID,
     onuMode: 'router',
     onuVlan: '',
     onuRxPower: '-29.4',
@@ -249,7 +286,7 @@ const BROKEN_PRESETS: Record<RouterProfileId, SimConfig> = {
     adminPassword: 'password',
   },
   'mikrotik-dhcp': {
-    ...BASE_VALID,
+    ...BASE_CORE_VALID,
     ether1InBridge: true,
     dhcpDefaultRoute: false,
     natEnabled: false,
@@ -257,35 +294,35 @@ const BROKEN_PRESETS: Record<RouterProfileId, SimConfig> = {
     backupTaken: false,
   },
   'mikrotik-static': {
-    ...BASE_VALID,
+    ...BASE_CORE_VALID,
     staticGateway: '10.10.10.254',
     dnsServer: '',
     firewallOrder: 'drop-first',
     adminPassword: '123456',
   },
   'mikrotik-pppoe': {
-    ...BASE_VALID,
+    ...BASE_CORE_VALID,
     pppoePass: '',
     natOutInterface: 'ether1',
     dnsRemoteRequests: false,
     adminPassword: 'mikrotik',
   },
   'ap-mode': {
-    ...BASE_VALID,
+    ...BASE_CORE_VALID,
     apModeEnabled: false,
     apDhcpOff: false,
     apUplinkPort: 'lan-to-wan',
     apIp: '192.168.1.1',
   },
   'mesh-wifi': {
-    ...BASE_VALID,
+    ...BASE_CORE_VALID,
     meshMainBridge: false,
     meshSatelliteLink: 'too-far',
     meshSameName: false,
     meshFirmwareUpdated: false,
   },
   'business-edge': {
-    ...BASE_VALID,
+    ...BASE_CORE_VALID,
     bizWan1Up: false,
     bizWan2Failover: false,
     bizGuestVlan: '10',
@@ -293,6 +330,27 @@ const BROKEN_PRESETS: Record<RouterProfileId, SimConfig> = {
     adminPassword: 'admin',
   },
 };
+
+function createInitialCoreConfigs(): Record<CoreRouterId, CoreSimConfig> {
+  return {
+    'home-wifi': { ...CORE_BROKEN_PRESETS['home-wifi'] },
+    'bdcom-onu': { ...CORE_BROKEN_PRESETS['bdcom-onu'] },
+    'mikrotik-dhcp': { ...CORE_BROKEN_PRESETS['mikrotik-dhcp'] },
+    'mikrotik-static': { ...CORE_BROKEN_PRESETS['mikrotik-static'] },
+    'mikrotik-pppoe': { ...CORE_BROKEN_PRESETS['mikrotik-pppoe'] },
+    'ap-mode': { ...CORE_BROKEN_PRESETS['ap-mode'] },
+    'mesh-wifi': { ...CORE_BROKEN_PRESETS['mesh-wifi'] },
+    'business-edge': { ...CORE_BROKEN_PRESETS['business-edge'] },
+  };
+}
+
+function createInitialOnuConfigs(): Record<OnuBrandId, OnuBrandConfig> {
+  const obj = {} as Record<OnuBrandId, OnuBrandConfig>;
+  for (const m of ONU_BRAND_METAS) {
+    obj[m.id] = createOnuBrokenPreset(m.id);
+  }
+  return obj;
+}
 
 const WEAK_PASSWORDS = new Set(['', 'admin', '123456', 'password', 'mikrotik', '1234', 'root']);
 
@@ -307,7 +365,7 @@ function subnetPrefix(cidr: string): string | null {
   return m ? m[1] : null;
 }
 
-function evaluateConfig(profile: RouterProfileId, cfg: SimConfig): CheckResult[] {
+function evaluateCoreConfig(profile: CoreRouterId, cfg: CoreSimConfig): CheckResult[] {
   const results: CheckResult[] = [];
   const strongAdmin =
     !WEAK_PASSWORDS.has(cfg.adminPassword.trim().toLowerCase()) && cfg.adminPassword.length >= 8;
@@ -321,7 +379,7 @@ function evaluateConfig(profile: RouterProfileId, cfg: SimConfig): CheckResult[]
         cfg.homeCablePort === 'wan'
           ? 'Cable from the ISP box is plugged into the blue WAN (Internet) port.'
           : 'Cable from the ISP box is plugged into a yellow LAN port — move it to the WAN (Internet) port!',
-      fixWhere: 'Physical Port (back of router)',
+      fixWhere: 'Cable & Internet tab → Cable Port',
     });
     results.push({
       id: 'wan',
@@ -334,7 +392,7 @@ function evaluateConfig(profile: RouterProfileId, cfg: SimConfig): CheckResult[]
           : cfg.pppoeUser.trim() && cfg.pppoePass.trim()
           ? 'PPPoE username and password entered correctly.'
           : 'PPPoE selected, but username or password is blank.',
-      fixWhere: 'Router App / Web UI → Internet Setup',
+      fixWhere: 'Cable & Internet tab → ISP Connection Type',
     });
     results.push({
       id: 'wifi',
@@ -344,7 +402,7 @@ function evaluateConfig(profile: RouterProfileId, cfg: SimConfig): CheckResult[]
         cfg.homeWifiPass.trim().length >= 8
           ? `Wi-Fi "${cfg.homeWifiSsid}" protected with a strong password (8+ characters).`
           : 'Wi-Fi password is too short — use at least 8 characters so neighbors cannot guess it.',
-      fixWhere: 'Router Web UI → Wireless / Wi-Fi Settings',
+      fixWhere: 'Wireless Wi-Fi tab',
     });
     results.push({
       id: 'sec',
@@ -353,7 +411,7 @@ function evaluateConfig(profile: RouterProfileId, cfg: SimConfig): CheckResult[]
       message: strongAdmin
         ? 'Router admin login password changed from factory default.'
         : 'Weak router admin password — change it from admin/1234/password.',
-      fixWhere: 'System Tools → Admin Password',
+      fixWhere: 'System Tools tab → Admin Password',
     });
     return results;
   }
@@ -372,7 +430,7 @@ function evaluateConfig(profile: RouterProfileId, cfg: SimConfig): CheckResult[]
           : rx < -23
           ? `Rx power ${cfg.onuRxPower} dBm is borderline weak — expect occasional drops.`
           : `Rx power ${cfg.onuRxPower} dBm is healthy (−8 to −23 dBm).`,
-      fixWhere: 'ONU Status → Optical Info',
+      fixWhere: 'Optical Info tab',
     });
     results.push({
       id: 'reg',
@@ -381,7 +439,7 @@ function evaluateConfig(profile: RouterProfileId, cfg: SimConfig): CheckResult[]
       message: cfg.onuRegistered
         ? 'ONU serial number is registered and approved on the OLT.'
         : 'ONU is not approved yet — ask NOC to authorize its Serial Number in OLT autofind.',
-      fixWhere: 'OLT → Autofind / Authorize',
+      fixWhere: 'Optical Info tab',
     });
     const vlanNum = parseInt(cfg.onuVlan, 10);
     results.push({
@@ -392,7 +450,7 @@ function evaluateConfig(profile: RouterProfileId, cfg: SimConfig): CheckResult[]
         Number.isFinite(vlanNum) && vlanNum >= 1 && vlanNum <= 4094
           ? `Internet VLAN ${vlanNum} assigned cleanly.`
           : 'Missing or invalid VLAN number (must be 1–4094).',
-      fixWhere: 'ONU → WAN / Service Profile',
+      fixWhere: 'WAN / VLAN tab',
     });
     results.push({
       id: 'mode',
@@ -402,14 +460,14 @@ function evaluateConfig(profile: RouterProfileId, cfg: SimConfig): CheckResult[]
         cfg.onuMode === 'bridge'
           ? 'Bridge Mode ON — passes raw Internet cleanly to your router (no Double NAT).'
           : 'Router Mode ON — putting another router behind it causes Double NAT.',
-      fixWhere: 'ONU → WAN Mode',
+      fixWhere: 'WAN / VLAN tab',
     });
     results.push({
       id: 'sec',
       stage: 'Admin Login',
       status: strongAdmin ? 'pass' : 'warn',
       message: strongAdmin ? 'Strong admin password set.' : 'Change default ONU admin password.',
-      fixWhere: 'ONU → System → Password',
+      fixWhere: 'Admin Login tab',
     });
     return results;
   }
@@ -422,7 +480,7 @@ function evaluateConfig(profile: RouterProfileId, cfg: SimConfig): CheckResult[]
       message: cfg.apModeEnabled
         ? 'Second router is set to Access Point (AP) Mode — shares one smooth home network.'
         : 'Still in Router Mode — this splits your home in two and breaks casting/printing!',
-      fixWhere: 'Operation Mode → Access Point (AP)',
+      fixWhere: 'Operation Mode tab',
     });
     results.push({
       id: 'dhcp',
@@ -431,7 +489,7 @@ function evaluateConfig(profile: RouterProfileId, cfg: SimConfig): CheckResult[]
       message: cfg.apDhcpOff
         ? 'DHCP Server turned OFF on the 2nd router so only the main router hands out IP addresses.'
         : 'Two DHCP servers are fighting on the same cable! Turn OFF DHCP on the 2nd router.',
-      fixWhere: 'LAN → DHCP Server → Disable',
+      fixWhere: 'LAN & DHCP tab',
     });
     results.push({
       id: 'cable',
@@ -441,7 +499,7 @@ function evaluateConfig(profile: RouterProfileId, cfg: SimConfig): CheckResult[]
         cfg.apUplinkPort === 'lan-to-lan'
           ? 'Connected LAN port to LAN port — clean direct bridge.'
           : 'Connected LAN to WAN port — fine only if the router supports AP Mode on its WAN port.',
-      fixWhere: 'Physical Ethernet Port',
+      fixWhere: 'Cable Hookup tab',
     });
     results.push({
       id: 'ip',
@@ -453,7 +511,7 @@ function evaluateConfig(profile: RouterProfileId, cfg: SimConfig): CheckResult[]
           : isValidIpv4(cfg.apIp)
           ? `Management IP ${cfg.apIp} sits cleanly alongside the main router.`
           : 'Enter a valid IPv4 management address (e.g., 192.168.1.2).',
-      fixWhere: 'Network → LAN IP',
+      fixWhere: 'LAN & DHCP tab',
     });
     return results;
   }
@@ -466,7 +524,7 @@ function evaluateConfig(profile: RouterProfileId, cfg: SimConfig): CheckResult[]
       message: cfg.meshMainBridge
         ? 'Main mesh node avoids Double NAT (ISP box in Bridge Mode or Mesh in AP Mode).'
         : 'Both ISP box and Mesh main node are routing — turn one to Bridge/AP Mode.',
-      fixWhere: 'Mesh App → Advanced → Operation Mode',
+      fixWhere: 'Wi-Fi & Mode tab',
     });
     results.push({
       id: 'placement',
@@ -481,7 +539,7 @@ function evaluateConfig(profile: RouterProfileId, cfg: SimConfig): CheckResult[]
           : cfg.meshSatelliteLink === 'good-wifi'
           ? 'Satellite placed halfway with strong wireless signal to the main node.'
           : 'Satellite is too far away from the main node — move it halfway closer or run a cable.',
-      fixWhere: 'Physical Placement / Backhaul Cable',
+      fixWhere: 'Nodes & Signal tab',
     });
     results.push({
       id: 'name',
@@ -490,7 +548,7 @@ function evaluateConfig(profile: RouterProfileId, cfg: SimConfig): CheckResult[]
       message: cfg.meshSameName
         ? 'All mesh nodes share one Wi-Fi name so phones roam automatically.'
         : 'Different Wi-Fi names prevent automatic roaming between rooms.',
-      fixWhere: 'Mesh App → Wi-Fi Settings',
+      fixWhere: 'Wi-Fi & Mode tab',
     });
     results.push({
       id: 'fw',
@@ -499,7 +557,7 @@ function evaluateConfig(profile: RouterProfileId, cfg: SimConfig): CheckResult[]
       message: cfg.meshFirmwareUpdated
         ? 'Firmware up to date on main and satellite nodes.'
         : 'Check for firmware updates so security patches and roaming fixes are active.',
-      fixWhere: 'Mesh App → System Update',
+      fixWhere: 'Updates tab',
     });
     return results;
   }
@@ -518,12 +576,11 @@ function evaluateConfig(profile: RouterProfileId, cfg: SimConfig): CheckResult[]
           : cfg.bizWan1Up && !cfg.bizWan2Failover
           ? 'WAN1 is UP, but Backup WAN2 is disabled — no automatic failover protection.'
           : 'Both WAN1 and WAN2 are down — complete office outage!',
-      fixWhere: 'WAN → Load Balance / Failover',
+      fixWhere: 'Dual-WAN Failover tab',
     });
     const officeV = parseInt(cfg.bizOfficeVlan, 10);
     const guestV = parseInt(cfg.bizGuestVlan, 10);
-    const vlanDiff =
-      Number.isFinite(officeV) && Number.isFinite(guestV) && officeV !== guestV;
+    const vlanDiff = Number.isFinite(officeV) && Number.isFinite(guestV) && officeV !== guestV;
     results.push({
       id: 'vlan',
       stage: 'Separate VLANs',
@@ -531,7 +588,7 @@ function evaluateConfig(profile: RouterProfileId, cfg: SimConfig): CheckResult[]
       message: vlanDiff
         ? `Office (VLAN ${officeV}) and Guest Wi-Fi (VLAN ${guestV}) are cleanly separated.`
         : 'Guest Wi-Fi shares the SAME VLAN as Office computers — give them different numbers (e.g., 10 and 20)!',
-      fixWhere: 'LAN / VLAN Interfaces',
+      fixWhere: 'Office & Guest VLANs tab',
     });
     results.push({
       id: 'iso',
@@ -540,14 +597,14 @@ function evaluateConfig(profile: RouterProfileId, cfg: SimConfig): CheckResult[]
       message: cfg.bizGuestIsolated
         ? 'Firewall blocks Guests from opening Office printers, servers, or PCs.'
         : 'Security risk: Guests can reach internal Office PCs! Turn on Guest Isolation rule.',
-      fixWhere: 'Firewall → Forward Rules',
+      fixWhere: 'Security tab',
     });
     results.push({
       id: 'sec',
       stage: 'Admin Login',
       status: strongAdmin ? 'pass' : 'warn',
       message: strongAdmin ? 'Strong admin password set.' : 'Change default business router password!',
-      fixWhere: 'System → Users / Admin Password',
+      fixWhere: 'Security tab',
     });
     return results;
   }
@@ -576,7 +633,7 @@ function evaluateConfig(profile: RouterProfileId, cfg: SimConfig): CheckResult[]
       : !poolMatches
       ? `DHCP range (${cfg.dhcpPool}) does not match LAN (${lanPrefix}.0/24).`
       : `LAN ${cfg.lanGateway} and DHCP pool match cleanly.`,
-    fixWhere: 'WinBox: IP → DHCP Server',
+    fixWhere: 'WinBox: IP → Addresses & DHCP',
   });
 
   if (profile === 'mikrotik-dhcp') {
@@ -601,20 +658,22 @@ function evaluateConfig(profile: RouterProfileId, cfg: SimConfig): CheckResult[]
       message: gwOk
         ? `Static IP ${cfg.staticWanIp} and gateway ${cfg.staticGateway} match.`
         : `Gateway ${cfg.staticGateway || '(blank)'} does not match subnet ${cfg.staticWanIp}.`,
-      fixWhere: 'WinBox: IP → Addresses / Routes',
+      fixWhere: 'WinBox: IP → Static & Routes',
     });
   } else {
-    const credsOk = cfg.pppoeUser.trim().length > 0 && cfg.pppoePass.trim().length > 0 && cfg.pppoeDefaultRoute;
+    const credsOk =
+      cfg.pppoeUser.trim().length > 0 && cfg.pppoePass.trim().length > 0 && cfg.pppoeDefaultRoute;
     results.push({
       id: 'wan',
       stage: 'WAN (7C PPPoE)',
       status: credsOk ? 'pass' : 'fail',
-      message: !cfg.pppoeUser.trim() || !cfg.pppoePass.trim()
-        ? 'PPPoE username or password is blank — ISP login fails.'
-        : !cfg.pppoeDefaultRoute
-        ? 'PPPoE logged in, but Default Route is OFF — no Internet path!'
-        : `PPPoE (${cfg.pppoeInterfaceName || 'pppoe-out1'}) logged in with default route.`,
-      fixWhere: 'WinBox: PPP → Interfaces',
+      message:
+        !cfg.pppoeUser.trim() || !cfg.pppoePass.trim()
+          ? 'PPPoE username or password is blank — ISP login fails.'
+          : !cfg.pppoeDefaultRoute
+          ? 'PPPoE logged in, but Default Route is OFF — no Internet path!'
+          : `PPPoE (${cfg.pppoeInterfaceName || 'pppoe-out1'}) logged in with default route.`,
+      fixWhere: 'WinBox: PPP → PPPoE Client',
     });
   }
 
@@ -628,7 +687,7 @@ function evaluateConfig(profile: RouterProfileId, cfg: SimConfig): CheckResult[]
       : cfg.natOutInterface !== expectedNat
       ? `Wrong NAT interface (${cfg.natOutInterface}). Use ${expectedNat} for this setup!`
       : `NAT masquerade active on ${expectedNat}.`,
-    fixWhere: 'WinBox: IP → Firewall → NAT',
+    fixWhere: 'WinBox: IP → Firewall & DNS',
   });
 
   const dnsOk = isValidIpv4(cfg.dnsServer) && cfg.dnsRemoteRequests;
@@ -641,20 +700,25 @@ function evaluateConfig(profile: RouterProfileId, cfg: SimConfig): CheckResult[]
       : !cfg.dnsRemoteRequests
       ? 'allow-remote-requests is OFF — laptops cannot ask the router to look up website names.'
       : `DNS ready via ${cfg.dnsServer} (restricted to trusted LAN).`,
-    fixWhere: 'WinBox: IP → DNS',
+    fixWhere: 'WinBox: IP → Firewall & DNS',
   });
 
   results.push({
     id: 'fw',
     stage: 'Firewall Order',
-    status: cfg.firewallOrder === 'accept-first' ? 'pass' : cfg.firewallOrder === 'drop-first' ? 'fail' : 'warn',
+    status:
+      cfg.firewallOrder === 'accept-first'
+        ? 'pass'
+        : cfg.firewallOrder === 'drop-first'
+        ? 'fail'
+        : 'warn',
     message:
       cfg.firewallOrder === 'accept-first'
         ? 'Safe order: ALLOW rules sit ABOVE BLOCK rules.'
         : cfg.firewallOrder === 'drop-first'
         ? 'Lockout! BLOCK rule sits ABOVE ALLOW rules — it stops even LAN access.'
         : 'Add basic firewall rules before putting this router online.',
-    fixWhere: 'WinBox: IP → Firewall → Filter Rules',
+    fixWhere: 'WinBox: IP → Firewall & DNS',
   });
 
   results.push({
@@ -666,13 +730,13 @@ function evaluateConfig(profile: RouterProfileId, cfg: SimConfig): CheckResult[]
       : !cfg.backupTaken
       ? 'Remember to take a backup before making big edits.'
       : 'Strong password set & backup saved.',
-    fixWhere: 'System → Password / Files → Backup',
+    fixWhere: 'WinBox: System → Users & Backup',
   });
 
   return results;
 }
 
-function generateSummaryScript(profile: RouterProfileId, cfg: SimConfig): string {
+function generateCoreSummary(profile: CoreRouterId, cfg: CoreSimConfig): string {
   if (profile === 'home-wifi') {
     return `# Home Wi-Fi Router Settings Summary
 Cable from ONT  : ${cfg.homeCablePort.toUpperCase()} port (must be WAN)
@@ -722,60 +786,77 @@ Guest Isolated  : ${cfg.bizGuestIsolated ? 'YES (Blocks Office LAN)' : 'NO (Secu
   if (cfg.ether1InBridge) lines.push(`# WARNING: Remove ether1 from bridge-LAN!`);
   lines.push(`/ip address add address=${cfg.lanGateway} interface=${cfg.lanBridgeName || 'bridge-LAN'}`);
   if (profile === 'mikrotik-dhcp') {
-    lines.push(`/ip dhcp-client add interface=ether1 add-default-route=${cfg.dhcpDefaultRoute ? 'yes' : 'no'} use-peer-dns=${cfg.dhcpPeerDns ? 'yes' : 'no'}`);
+    lines.push(
+      `/ip dhcp-client add interface=ether1 add-default-route=${cfg.dhcpDefaultRoute ? 'yes' : 'no'} use-peer-dns=${cfg.dhcpPeerDns ? 'yes' : 'no'}`
+    );
   } else if (profile === 'mikrotik-static') {
     lines.push(`/ip address add address=${cfg.staticWanIp} interface=ether1`);
     lines.push(`/ip route add dst-address=0.0.0.0/0 gateway=${cfg.staticGateway}`);
   } else {
-    lines.push(`/interface pppoe-client add name=${cfg.pppoeInterfaceName} interface=ether1 user=${cfg.pppoeUser || 'MISSING'} password=*** add-default-route=${cfg.pppoeDefaultRoute ? 'yes' : 'no'} disabled=no`);
+    lines.push(
+      `/interface pppoe-client add name=${cfg.pppoeInterfaceName} interface=ether1 user=${cfg.pppoeUser || 'MISSING'} password=*** add-default-route=${cfg.pppoeDefaultRoute ? 'yes' : 'no'} disabled=no`
+    );
   }
-  lines.push(`/ip dns set servers=${cfg.dnsServer || 'NONE'} allow-remote-requests=${cfg.dnsRemoteRequests ? 'yes' : 'no'}`);
+  lines.push(
+    `/ip dns set servers=${cfg.dnsServer || 'NONE'} allow-remote-requests=${cfg.dnsRemoteRequests ? 'yes' : 'no'}`
+  );
   if (cfg.natEnabled && cfg.natOutInterface !== 'none') {
     lines.push(`/ip firewall nat add chain=srcnat out-interface=${cfg.natOutInterface} action=masquerade`);
   }
   return lines.join('\n');
 }
 
-function runCommand(cmdRaw: string, profile: RouterProfileId, cfg: SimConfig, results: CheckResult[]): string {
+function runCommand(
+  cmdRaw: string,
+  meta: RouterProfileMeta,
+  summaryText: string,
+  results: CheckResult[],
+  firewallDropFirst: boolean
+): string {
   const cmd = cmdRaw.trim().toLowerCase();
-  const gw = PROFILES.find((p) => p.id === profile)!.testGateway;
+  const gw = meta.testGateway;
   const fails = results.filter((r) => r.status === 'fail');
 
   if (cmd === 'help') {
     return `Commands:
-  ping ${gw}   — Check connection to your router
+  ping ${gw}   — Check connection to your router / ONU
   ping 8.8.8.8       — Check Internet connection (IP test)
   ping google.com    — Check website names (DNS + full Internet)
-  diagnose           — Run simple pass/fail checklist
+  diagnose           — Run pass/fail checklist
   show config        — View settings summary / CLI script
   clear              — Clear screen`;
   }
-  if (cmd === 'show config') return generateSummaryScript(profile, cfg);
+  if (cmd === 'show config') return summaryText;
   if (cmd === 'diagnose') {
     const passed = results.filter((r) => r.status === 'pass').length;
-    return `Test Summary — ${passed}/${results.length} passing\n` +
+    return (
+      `Test Summary — ${passed}/${results.length} passing\n` +
       results
         .map((r) => {
           const tag = r.status === 'pass' ? '[OK]  ' : r.status === 'warn' ? '[TIP] ' : '[FIX] ';
           return `${tag}${r.stage}: ${r.message}${r.status !== 'pass' ? `\n      Where to fix: ${r.fixWhere}` : ''}`;
         })
-        .join('\n');
+        .join('\n')
+    );
   }
   if (cmd.startsWith('ping 192.') || cmd.startsWith('ping 10.')) {
     const localBlock = results.find(
-      (r) => ['cable', 'bridge', 'lan', 'ip', 'mode', 'optical', 'reg'].includes(r.id) && r.status === 'fail'
+      (r) =>
+        ['login', 'ont', 'sn', 'cable', 'bridge', 'lan', 'ip', 'mode', 'optical', 'reg'].includes(
+          r.id
+        ) && r.status === 'fail'
     );
-    if (localBlock || cfg.firewallOrder === 'drop-first') {
+    if (localBlock || firewallDropFirst) {
       return `Request timed out.\nWhy: ${localBlock ? localBlock.message : 'Firewall BLOCK rule is above ALLOW rule!'}`;
     }
-    return `Reply from ${gw}: time<1ms — Great! Your device talks cleanly to the router.`;
+    return `Reply from ${gw}: time<1ms — Great! Your device talks cleanly to ${meta.short}.`;
   }
   if (cmd.startsWith('ping 8.8.8.8')) {
     const ipBlock = fails.filter((r) => r.id !== 'dns');
     if (ipBlock.length > 0) {
       return `Request timed out (cannot reach the Internet).\nFix first: ${ipBlock[0].message}\nWhere: ${ipBlock[0].fixWhere}`;
     }
-    return `Reply from 8.8.8.8: time=14ms — Awesome! WAN, routing, and Internet path work.`;
+    return `Reply from 8.8.8.8: time=14ms — Awesome! WAN, VLAN/PPPoE, and Internet path work.`;
   }
   if (cmd.startsWith('ping google.com')) {
     if (fails.length > 0) {
@@ -786,35 +867,110 @@ function runCommand(cmdRaw: string, profile: RouterProfileId, cfg: SimConfig, re
   return `Unknown command "${cmdRaw}". Type "help" to see test commands.`;
 }
 
-export function RouterConfigSimulator() {
+export function RouterConfigSimulator({
+  savedScores: externalScores,
+  onSaveRouterScore,
+  onResetAllScores,
+}: RouterConfigSimulatorProps = {}) {
+  const [groupFilter, setGroupFilter] = useState<'all' | 'core' | 'onu'>('all');
   const [profile, setProfile] = useState<RouterProfileId>('home-wifi');
-  const [configs, setConfigs] = useState<Record<RouterProfileId, SimConfig>>({
-    'home-wifi': { ...VALID_PRESETS['home-wifi'] },
-    'bdcom-onu': { ...VALID_PRESETS['bdcom-onu'] },
-    'mikrotik-dhcp': { ...VALID_PRESETS['mikrotik-dhcp'] },
-    'mikrotik-static': { ...VALID_PRESETS['mikrotik-static'] },
-    'mikrotik-pppoe': { ...BROKEN_PRESETS['mikrotik-pppoe'] },
-    'ap-mode': { ...VALID_PRESETS['ap-mode'] },
-    'mesh-wifi': { ...VALID_PRESETS['mesh-wifi'] },
-    'business-edge': { ...VALID_PRESETS['business-edge'] },
-  });
+  const [internalScores, setInternalScores] = useState<Record<RouterProfileId, number>>(() =>
+    readStoredRouterScores()
+  );
+  const [coreConfigs, setCoreConfigs] = useState<Record<CoreRouterId, CoreSimConfig>>(() =>
+    createInitialCoreConfigs()
+  );
+  const [onuConfigs, setOnuConfigs] = useState<Record<OnuBrandId, OnuBrandConfig>>(() =>
+    createInitialOnuConfigs()
+  );
   const [cmdInput, setCmdInput] = useState('');
   const [copied, setCopied] = useState(false);
+  const [saveNotice, setSaveNotice] = useState<string | null>(null);
+  const [confirmResetScores, setConfirmResetScores] = useState(false);
   const [termLog, setTermLog] = useState<{ cmd: string; out: string }[]>([
     {
       cmd: 'welcome',
-      out: 'Pick any of the 8 router types above. Click "Load Broken Lab" to practice fixing mistakes, or "Auto-Fix Config" to see the right setup!',
+      out: `Welcome to the ${TOTAL_ROUTER_LAB_MARKS}-mark Router & ONU Configuration Lab (${ROUTER_PROFILES_COUNT} devices × ${MARKS_PER_ROUTER} marks).\nPick any Core Router (incl. WinBox 4) or Module 16 ONU Brand below. Every device has its own working login/web interface — fix faults, run tests, then click "Save Score"!`,
     },
   ]);
 
-  const cfg = configs[profile];
-  const meta = PROFILES.find((p) => p.id === profile)!;
-  const results = useMemo(() => evaluateConfig(profile, cfg), [profile, cfg]);
-  const passCount = results.filter((r) => r.status === 'pass').length;
-  const hasFail = results.some((r) => r.status === 'fail');
+  const scores = externalScores ?? internalScores;
 
-  const updateCfg = <K extends keyof SimConfig>(key: K, value: SimConfig[K]) => {
-    setConfigs((prev) => ({ ...prev, [profile]: { ...prev[profile], [key]: value } }));
+  useEffect(() => {
+    if (externalScores) return;
+    try {
+      localStorage.setItem(ROUTER_LAB_STORAGE_KEY, JSON.stringify(internalScores));
+    } catch {
+      // Ignore storage errors
+    }
+  }, [externalScores, internalScores]);
+
+  const totalSavedMarks = useMemo(
+    () => ROUTER_PROFILES.reduce((sum, p) => sum + (scores[p.id] ?? 0), 0),
+    [scores]
+  );
+  const coreSavedMarks = useMemo(
+    () => CORE_ROUTER_PROFILES.reduce((sum, p) => sum + (scores[p.id] ?? 0), 0),
+    [scores]
+  );
+  const onuSavedMarks = useMemo(
+    () => ONU_PROFILES.reduce((sum, p) => sum + (scores[p.id] ?? 0), 0),
+    [scores]
+  );
+  const perfectedCount = useMemo(
+    () => ROUTER_PROFILES.filter((p) => (scores[p.id] ?? 0) === MARKS_PER_ROUTER).length,
+    [scores]
+  );
+  const totalPct = Math.round((totalSavedMarks / TOTAL_ROUTER_LAB_MARKS) * 100);
+
+  const visibleProfiles = useMemo(
+    () =>
+      groupFilter === 'all'
+        ? ROUTER_PROFILES
+        : ROUTER_PROFILES.filter((p) => p.group === groupFilter),
+    [groupFilter]
+  );
+
+  const meta = ROUTER_PROFILES.find((p) => p.id === profile)!;
+  const isOnu = isOnuBrandId(profile);
+
+  const results = useMemo<CheckResult[]>(() => {
+    if (isOnu) {
+      return evaluateOnuBrand(profile, onuConfigs[profile]);
+    }
+    return evaluateCoreConfig(profile, coreConfigs[profile]);
+  }, [isOnu, profile, onuConfigs, coreConfigs]);
+
+  const summaryScript = useMemo(() => {
+    if (isOnu) {
+      return generateOnuSummary(profile, onuConfigs[profile]);
+    }
+    return generateCoreSummary(profile, coreConfigs[profile]);
+  }, [isOnu, profile, onuConfigs, coreConfigs]);
+
+  const firewallDropFirst = !isOnu && coreConfigs[profile].firewallOrder === 'drop-first';
+  const passCount = results.filter((r) => r.status === 'pass').length;
+  const liveMarks = calculateRouterMarks(results);
+  const savedMark = scores[profile] ?? 0;
+  const hasFail = results.some((r) => r.status === 'fail');
+  const hasWarn = results.some((r) => r.status === 'warn');
+
+  const updateCoreCfg = <K extends keyof CoreSimConfig>(key: K, value: CoreSimConfig[K]) => {
+    if (isOnu) return;
+    setSaveNotice(null);
+    setCoreConfigs((prev) => ({
+      ...prev,
+      [profile]: { ...prev[profile], [key]: value },
+    }));
+  };
+
+  const updateOnuCfg = (patch: Partial<OnuBrandConfig>) => {
+    if (!isOnu) return;
+    setSaveNotice(null);
+    setOnuConfigs((prev) => ({
+      ...prev,
+      [profile]: { ...prev[profile], ...patch },
+    }));
   };
 
   const execute = (command: string) => {
@@ -822,35 +978,121 @@ export function RouterConfigSimulator() {
       setTermLog([]);
       return;
     }
-    const out = runCommand(command, profile, cfg, results);
+    const out = runCommand(command, meta, summaryScript, results, firewallDropFirst);
     setTermLog((prev) => [...prev.slice(-5), { cmd: command, out }]);
   };
 
-  const handleLoadBroken = () => {
-    const nextCfg = { ...BROKEN_PRESETS[profile] };
-    setConfigs((prev) => ({ ...prev, [profile]: nextCfg }));
-    setTermLog([
+  const handleSaveScore = () => {
+    const nextBest = Math.max(savedMark, liveMarks);
+    if (onSaveRouterScore) {
+      onSaveRouterScore(profile, nextBest);
+    } else {
+      setInternalScores((prev) => ({ ...prev, [profile]: nextBest }));
+    }
+    const improved = liveMarks > savedMark;
+    setSaveNotice(
+      improved
+        ? `Saved ${liveMarks}/${MARKS_PER_ROUTER} marks for ${meta.short}!`
+        : `Kept your best score: ${savedMark}/${MARKS_PER_ROUTER} marks (current attempt: ${liveMarks}/${MARKS_PER_ROUTER}).`
+    );
+    setTermLog((prev) => [
+      ...prev.slice(-5),
       {
-        cmd: 'load-broken-lab',
-        out: runCommand('diagnose', profile, nextCfg, evaluateConfig(profile, nextCfg)),
+        cmd: `grade ${profile}`,
+        out: `${meta.short}: ${liveMarks}/${MARKS_PER_ROUTER} marks this attempt (${passCount}/${results.length} checks passing).\nBest saved for ${meta.short}: ${nextBest}/${MARKS_PER_ROUTER} marks.\n${
+          liveMarks === MARKS_PER_ROUTER
+            ? 'Perfect 10/10! Move on to the next router or ONU brand.'
+            : 'Fix any [FIX] or [TIP] items below to reach 10/10.'
+        }`,
       },
     ]);
   };
 
+  const handleResetScores = () => {
+    if (onResetAllScores) {
+      onResetAllScores();
+    } else {
+      setInternalScores(createEmptyRouterScores());
+    }
+    setConfirmResetScores(false);
+    setSaveNotice(`All ${ROUTER_PROFILES_COUNT} lab scores reset to 0/${TOTAL_ROUTER_LAB_MARKS}.`);
+  };
+
+  const handleLoadBroken = () => {
+    setSaveNotice(null);
+    if (isOnu) {
+      const nextCfg = createOnuBrokenPreset(profile);
+      setOnuConfigs((prev) => ({ ...prev, [profile]: nextCfg }));
+      setTermLog([
+        {
+          cmd: 'load-broken-lab',
+          out: runCommand(
+            'diagnose',
+            meta,
+            generateOnuSummary(profile, nextCfg),
+            evaluateOnuBrand(profile, nextCfg),
+            false
+          ),
+        },
+      ]);
+    } else {
+      const nextCfg = { ...CORE_BROKEN_PRESETS[profile] };
+      setCoreConfigs((prev) => ({ ...prev, [profile]: nextCfg }));
+      setTermLog([
+        {
+          cmd: 'load-broken-lab',
+          out: runCommand(
+            'diagnose',
+            meta,
+            generateCoreSummary(profile, nextCfg),
+            evaluateCoreConfig(profile, nextCfg),
+            nextCfg.firewallOrder === 'drop-first'
+          ),
+        },
+      ]);
+    }
+  };
+
   const handleAutoFix = () => {
-    const nextCfg = { ...VALID_PRESETS[profile] };
-    setConfigs((prev) => ({ ...prev, [profile]: nextCfg }));
-    setTermLog([
-      {
-        cmd: 'auto-fix && diagnose',
-        out: runCommand('diagnose', profile, nextCfg, evaluateConfig(profile, nextCfg)),
-      },
-    ]);
+    setSaveNotice(
+      'Reference solution loaded — review each screen/setting, then click Save Score if you want to record it.'
+    );
+    if (isOnu) {
+      const nextCfg = createOnuValidPreset(profile);
+      setOnuConfigs((prev) => ({ ...prev, [profile]: nextCfg }));
+      setTermLog([
+        {
+          cmd: 'show-reference-fix && diagnose',
+          out: runCommand(
+            'diagnose',
+            meta,
+            generateOnuSummary(profile, nextCfg),
+            evaluateOnuBrand(profile, nextCfg),
+            false
+          ),
+        },
+      ]);
+    } else {
+      const nextCfg = { ...CORE_VALID_PRESETS[profile] };
+      setCoreConfigs((prev) => ({ ...prev, [profile]: nextCfg }));
+      setTermLog([
+        {
+          cmd: 'show-reference-fix && diagnose',
+          out: runCommand(
+            'diagnose',
+            meta,
+            generateCoreSummary(profile, nextCfg),
+            evaluateCoreConfig(profile, nextCfg),
+            nextCfg.firewallOrder === 'drop-first'
+          ),
+        },
+      ]);
+    }
   };
 
   const handleCopy = () => {
     try {
-      navigator.clipboard.writeText(generateSummaryScript(profile, cfg));
+      navigator.clipboard.writeText(summaryScript);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1500);
     } catch {
@@ -858,56 +1100,193 @@ export function RouterConfigSimulator() {
     }
   };
 
-  const isMikrotik =
-    profile === 'mikrotik-dhcp' || profile === 'mikrotik-static' || profile === 'mikrotik-pppoe';
+  const onuMeta = isOnu ? ONU_BRAND_MAP[profile] : null;
 
   return (
     <div className="space-y-5">
-      {/* All 8 Router Selector Tabs */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-        {PROFILES.map((p) => {
+      {/* Live 180-Mark Router & ONU Lab Scoreboard Banner */}
+      <div className="rounded-2xl border border-[var(--line)] bg-gradient-to-r from-[#ffffff] via-[#f0f9ff] to-[#e0f2fe] dark:from-[#0f1f30] dark:via-[#0f2236] dark:to-[#0c263f] p-4 sm:p-5 flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-primary)] text-white">
+              <Award className="w-5 h-5" />
+            </div>
+            <div>
+              <p className="text-[11px] font-mono uppercase tracking-wider text-[var(--accent-primary)] font-semibold">
+                Practical Lab Scoreboard · {ROUTER_PROFILES_COUNT} Routers &amp; ONUs ×{' '}
+                {MARKS_PER_ROUTER} Marks
+              </p>
+              <p className="text-lg sm:text-xl font-bold text-[var(--ink)] tabular-nums leading-tight">
+                {totalSavedMarks} / {TOTAL_ROUTER_LAB_MARKS} Marks{' '}
+                <span className="text-sm font-normal text-[var(--ink-secondary)]">
+                  ({totalPct}% · {perfectedCount}/{ROUTER_PROFILES_COUNT} at 10/10)
+                </span>
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 no-print">
+            {!confirmResetScores ? (
+              <button
+                type="button"
+                disabled={totalSavedMarks === 0}
+                onClick={() => setConfirmResetScores(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] text-xs font-medium text-[var(--ink-secondary)] hover:text-[var(--ink)] disabled:opacity-45 cursor-pointer disabled:cursor-default"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                Reset Lab Scores
+              </button>
+            ) : (
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-[var(--bad-line)] bg-[var(--bad-bg)] text-xs">
+                <span className="font-medium text-[var(--bad)]">
+                  Reset all {ROUTER_PROFILES_COUNT} scores?
+                </span>
+                <button
+                  type="button"
+                  onClick={handleResetScores}
+                  className="px-2 py-0.5 rounded bg-[var(--bad)] text-white font-semibold cursor-pointer"
+                >
+                  Yes
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmResetScores(false)}
+                  className="px-2 py-0.5 rounded border border-[var(--line)] bg-[var(--surface)] text-[var(--ink)] cursor-pointer"
+                >
+                  Cancel
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="h-2 w-full rounded-full bg-[var(--surface)] border border-[var(--line)] overflow-hidden">
+          <div
+            className="h-full rounded-full bg-[var(--accent-primary)] transition-all duration-300"
+            style={{ width: `${totalPct}%` }}
+          />
+        </div>
+      </div>
+
+      {/* Category Filter: All (18) / Core Routers (8) / Module 16 ONU Brands (10) */}
+      <div className="flex flex-wrap items-center gap-2">
+        {(
+          [
+            {
+              id: 'all',
+              label: `All Routers & ONUs (${ROUTER_PROFILES_COUNT}) · ${totalSavedMarks}/${TOTAL_ROUTER_LAB_MARKS}`,
+            },
+            {
+              id: 'core',
+              label: `Core Routers & WinBox (${CORE_PROFILES_COUNT}) · ${coreSavedMarks}/${CORE_PROFILES_COUNT * MARKS_PER_ROUTER}`,
+            },
+            {
+              id: 'onu',
+              label: `Module 16 ONU Brands (${ONU_PROFILES_COUNT}) · ${onuSavedMarks}/${ONU_PROFILES_COUNT * MARKS_PER_ROUTER}`,
+            },
+          ] as { id: 'all' | 'core' | 'onu'; label: string }[]
+        ).map((f) => (
+          <button
+            key={f.id}
+            type="button"
+            onClick={() => {
+              setGroupFilter(f.id);
+              if (f.id !== 'all' && meta.group !== f.id) {
+                const first = ROUTER_PROFILES.find((p) => p.group === f.id);
+                if (first) {
+                  setProfile(first.id);
+                  setSaveNotice(null);
+                }
+              }
+            }}
+            className={`px-3.5 py-2 rounded-lg border text-xs font-semibold tabular-nums transition-colors cursor-pointer ${
+              groupFilter === f.id
+                ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)] text-white'
+                : 'border-[var(--line)] bg-[var(--surface)] text-[var(--ink-secondary)] hover:border-[var(--accent-primary)]/50 hover:text-[var(--ink)]'
+            }`}
+          >
+            {f.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Router & ONU Selector Grid */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+        {visibleProfiles.map((p) => {
           const isActive = p.id === profile;
-          const pOk = evaluateConfig(p.id, configs[p.id]).every((r) => r.status !== 'fail');
+          const pScore = scores[p.id] ?? 0;
+          const scoreTone =
+            pScore === MARKS_PER_ROUTER
+              ? 'text-[var(--good)] font-bold'
+              : pScore > 0
+              ? 'text-[var(--accent-java)] font-semibold'
+              : 'text-[var(--ink-muted)]';
+          const dotTone =
+            pScore === MARKS_PER_ROUTER
+              ? 'bg-[var(--good)]'
+              : pScore > 0
+              ? 'bg-[var(--accent-java)]'
+              : 'bg-[var(--bad)]';
+
           return (
             <button
               key={p.id}
               type="button"
               onClick={() => {
                 setProfile(p.id);
+                setSaveNotice(null);
                 setTermLog([
                   {
                     cmd: `open ${p.short}`,
-                    out: `${p.title}\nClick "Run Full Test" or edit any setting below to see instant plain-English feedback.`,
+                    out: `${p.title}\nSaved score: ${pScore}/${MARKS_PER_ROUTER} marks. ${
+                      p.group === 'onu'
+                        ? 'Sign into the brand web UI first, then fix WAN, Wi-Fi & Security settings!'
+                        : 'Fix every fault inside the working interface below, then click "Save Score"!'
+                    }`,
                   },
                 ]);
               }}
-              className={`px-3 py-2.5 rounded-lg border text-xs sm:text-sm font-medium flex items-center gap-2 text-left transition-colors cursor-pointer ${
+              className={`px-2.5 py-2.5 rounded-lg border text-xs font-medium flex items-center justify-between gap-1.5 text-left transition-colors cursor-pointer ${
                 isActive
                   ? 'border-[var(--accent-primary)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary)] font-semibold'
                   : 'border-[var(--line)] bg-[var(--surface)] text-[var(--ink-secondary)] hover:border-[var(--accent-primary)]/50 hover:text-[var(--ink)]'
               }`}
             >
-              <span
-                className={`h-2 w-2 rounded-full shrink-0 ${
-                  pOk ? 'bg-[var(--good)]' : 'bg-[var(--bad)]'
-                }`}
-              />
-              <span className="truncate">{p.short}</span>
+              <span className="flex items-center gap-1.5 min-w-0">
+                <span className={`h-2 w-2 rounded-full shrink-0 ${dotTone}`} />
+                <span className="truncate">{p.short}</span>
+              </span>
+              <span className={`font-mono text-[10.5px] tabular-nums shrink-0 ${scoreTone}`}>
+                {pScore}/{MARKS_PER_ROUTER}
+              </span>
             </button>
           );
         })}
       </div>
 
-      {/* Main Practice Card */}
+      {/* Main Working Interface Practice Card */}
       <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-[var(--line)]">
           <div>
-            <h3 className="text-lg font-bold text-[var(--ink)]">{meta.title}</h3>
+            <p className="text-[11px] font-mono uppercase tracking-wider text-[var(--accent-primary)] font-semibold">
+              {isOnu ? 'Module 16 · Brand-by-Brand ONU Interface' : 'Core Router Interface'}
+              {onuMeta ? ` · ${onuMeta.url}` : ''}
+            </p>
+            <h3 className="text-lg font-bold text-[var(--ink)] mt-0.5">{meta.title}</h3>
             <p className="text-sm text-[var(--ink-secondary)] mt-0.5">{meta.subtitle}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-mono tabular-nums mr-1 text-[var(--ink-muted)]">
-              {passCount}/{results.length} OK
+              Live: <strong className="text-[var(--ink)]">{liveMarks}/{MARKS_PER_ROUTER}</strong> · Saved:{' '}
+              <strong
+                className={
+                  savedMark === MARKS_PER_ROUTER
+                    ? 'text-[var(--good)]'
+                    : 'text-[var(--accent-primary)]'
+                }
+              >
+                {savedMark}/{MARKS_PER_ROUTER}
+              </strong>
             </span>
             <button
               type="button"
@@ -923,621 +1302,180 @@ export function RouterConfigSimulator() {
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--good-line)] bg-[var(--good-bg)] text-xs font-medium text-[var(--good)] hover:opacity-90 cursor-pointer"
             >
               <Wrench className="w-3.5 h-3.5" />
-              Auto-Fix Config
+              Show Solution
             </button>
             <button
               type="button"
               onClick={() => execute('diagnose')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--accent-primary)] text-white text-xs font-semibold hover:opacity-90 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--canvas)] text-xs font-semibold text-[var(--ink)] hover:border-[var(--accent-primary)] cursor-pointer"
             >
               <Play className="w-3.5 h-3.5" />
               Run Full Test
             </button>
+            <button
+              type="button"
+              onClick={handleSaveScore}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[var(--accent-primary)] text-white text-xs font-semibold hover:opacity-90 cursor-pointer"
+            >
+              <Save className="w-3.5 h-3.5" />
+              Save Score ({liveMarks}/{MARKS_PER_ROUTER})
+            </button>
           </div>
         </div>
 
-        {/* Plain-English Context Box */}
-        <div className="rounded-xl border border-[var(--line)] bg-[var(--accent-primary-soft)] p-3.5 flex items-start gap-2.5 text-sm">
+        {saveNotice && (
+          <div className="rounded-xl border border-[var(--accent-primary)]/35 bg-[var(--accent-primary-soft)]/70 px-4 py-2.5 text-sm font-medium text-[var(--ink)] flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-[var(--accent-primary)] shrink-0" />
+            <span>{saveNotice}</span>
+          </div>
+        )}
+
+        {/* Plain-English Guide Box */}
+        <div className="rounded-xl border border-[var(--accent-primary)]/25 bg-[var(--accent-primary-soft)]/60 px-4 py-3 flex items-start gap-3">
           <Info className="w-4 h-4 text-[var(--accent-primary)] shrink-0 mt-0.5" />
-          <div className="leading-relaxed text-[var(--ink)]">
+          <div className="text-sm text-[var(--ink)] space-y-1">
             <p>{meta.plainGuide}</p>
-            <p className="text-xs text-[var(--ink-secondary)] mt-1">
-              <strong className="text-[var(--ink)]">Best for:</strong> {meta.bestFor}
+            <p className="text-xs text-[var(--ink-secondary)]">
+              <strong>Best for:</strong> {meta.bestFor}
             </p>
           </div>
         </div>
 
-        {/* Live Check Strip */}
-        <div className="flex flex-wrap items-center gap-2">
-          {results.map((r, idx) => (
-            <div key={r.id} className="flex items-center gap-2">
-              <div
-                title={r.message}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-medium ${
-                  r.status === 'pass'
-                    ? 'border-[var(--good-line)] bg-[var(--good-bg)] text-[var(--ink)]'
-                    : r.status === 'warn'
-                    ? 'border-[var(--accent-java)]/45 bg-[var(--accent-java-soft)] text-[var(--ink)]'
-                    : 'border-[var(--bad-line)] bg-[var(--bad-bg)] text-[var(--ink)]'
-                }`}
-              >
-                {r.status === 'pass' ? (
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[var(--good)] shrink-0" />
-                ) : r.status === 'warn' ? (
-                  <AlertTriangle className="w-3.5 h-3.5 text-[var(--accent-java)] shrink-0" />
-                ) : (
-                  <XCircle className="w-3.5 h-3.5 text-[var(--bad)] shrink-0" />
-                )}
-                <span>{r.stage}</span>
-              </div>
-              {idx < results.length - 1 && (
-                <ArrowRight className="w-3.5 h-3.5 text-[var(--ink-muted)] shrink-0" />
-              )}
-            </div>
-          ))}
-        </div>
-
-        {/* Profile-Specific Easy Form Controls */}
-        {profile === 'home-wifi' && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            <label className="space-y-1 text-xs">
-              <span className="font-semibold text-[var(--ink)]">Where is the ISP cable plugged in?</span>
-              <select
-                value={cfg.homeCablePort}
-                onChange={(e) => updateCfg('homeCablePort', e.target.value as 'wan' | 'lan')}
-                className="w-full px-3 py-2 rounded-lg border border-[var(--line)] bg-[var(--canvas)] text-sm text-[var(--ink)]"
-              >
-                <option value="wan">Blue WAN / Internet Port (Correct)</option>
-                <option value="lan">Yellow LAN Port (Wrong!)</option>
-              </select>
-            </label>
-            <label className="space-y-1 text-xs">
-              <span className="font-semibold text-[var(--ink)]">ISP Connection Type</span>
-              <select
-                value={cfg.homeWanType}
-                onChange={(e) => updateCfg('homeWanType', e.target.value as 'pppoe' | 'dhcp')}
-                className="w-full px-3 py-2 rounded-lg border border-[var(--line)] bg-[var(--canvas)] text-sm text-[var(--ink)]"
-              >
-                <option value="pppoe">PPPoE (Username + Password)</option>
-                <option value="dhcp">Automatic IP (DHCP)</option>
-              </select>
-            </label>
-            <label className="space-y-1 text-xs">
-              <span className="font-semibold text-[var(--ink)]">Wi-Fi Name (SSID)</span>
-              <input
-                type="text"
-                value={cfg.homeWifiSsid}
-                onChange={(e) => updateCfg('homeWifiSsid', e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-[var(--line)] bg-[var(--canvas)] text-sm text-[var(--ink)]"
-              />
-            </label>
-            <label className="space-y-1 text-xs">
-              <span className="font-semibold text-[var(--ink)]">Wi-Fi Password (8+ chars)</span>
-              <input
-                type="text"
-                value={cfg.homeWifiPass}
-                onChange={(e) => updateCfg('homeWifiPass', e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-[var(--line)] bg-[var(--canvas)] text-sm font-mono text-[var(--ink)]"
-              />
-            </label>
-            <label className="space-y-1 text-xs">
-              <span className="font-semibold text-[var(--ink)]">Router Admin Password</span>
-              <input
-                type="text"
-                value={cfg.adminPassword}
-                onChange={(e) => updateCfg('adminPassword', e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-[var(--line)] bg-[var(--canvas)] text-sm font-mono text-[var(--ink)]"
-              />
-            </label>
-          </div>
-        )}
-
-        {profile === 'bdcom-onu' && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            <label className="space-y-1 text-xs">
-              <span className="font-semibold text-[var(--ink)]">ONU Mode</span>
-              <select
-                value={cfg.onuMode}
-                onChange={(e) => updateCfg('onuMode', e.target.value as 'bridge' | 'router')}
-                className="w-full px-3 py-2 rounded-lg border border-[var(--line)] bg-[var(--canvas)] text-sm text-[var(--ink)]"
-              >
-                <option value="bridge">Bridge Mode (Best with MikroTik)</option>
-                <option value="router">Router / NAT Mode (Double NAT risk)</option>
-              </select>
-            </label>
-            <label className="space-y-1 text-xs">
-              <span className="font-semibold text-[var(--ink)]">ISP VLAN Number</span>
-              <input
-                type="text"
-                value={cfg.onuVlan}
-                onChange={(e) => updateCfg('onuVlan', e.target.value)}
-                placeholder="e.g., 100"
-                className="w-full px-3 py-2 rounded-lg border border-[var(--line)] bg-[var(--canvas)] text-sm font-mono text-[var(--ink)]"
-              />
-            </label>
-            <label className="space-y-1 text-xs">
-              <span className="font-semibold text-[var(--ink)]">Fiber Light Power (dBm)</span>
-              <select
-                value={cfg.onuRxPower}
-                onChange={(e) => updateCfg('onuRxPower', e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-[var(--line)] bg-[var(--canvas)] text-sm font-mono text-[var(--ink)]"
-              >
-                <option value="-6.2">-6.2 dBm (Too Strong)</option>
-                <option value="-19.2">-19.2 dBm (Healthy)</option>
-                <option value="-25.1">-25.1 dBm (Weak)</option>
-                <option value="-29.4">-29.4 dBm (LOS / Cut)</option>
-              </select>
-            </label>
-            <label className="space-y-1 text-xs">
-              <span className="font-semibold text-[var(--ink)]">Admin Password</span>
-              <input
-                type="text"
-                value={cfg.adminPassword}
-                onChange={(e) => updateCfg('adminPassword', e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-[var(--line)] bg-[var(--canvas)] text-sm font-mono text-[var(--ink)]"
-              />
-            </label>
-            <label className="flex items-center gap-2 text-sm text-[var(--ink)] cursor-pointer md:col-span-2">
-              <input
-                type="checkbox"
-                checked={cfg.onuRegistered}
-                onChange={(e) => updateCfg('onuRegistered', e.target.checked)}
-                className="h-4 w-4 accent-[var(--accent-primary)]"
-              />
-              <span>ONU Serial Number approved on the OLT</span>
-            </label>
-          </div>
-        )}
-
-        {profile === 'ap-mode' && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            <label className="space-y-1 text-xs">
-              <span className="font-semibold text-[var(--ink)]">Cable Hookup to Main Router</span>
-              <select
-                value={cfg.apUplinkPort}
-                onChange={(e) => updateCfg('apUplinkPort', e.target.value as 'lan-to-lan' | 'lan-to-wan')}
-                className="w-full px-3 py-2 rounded-lg border border-[var(--line)] bg-[var(--canvas)] text-sm text-[var(--ink)]"
-              >
-                <option value="lan-to-lan">LAN Port → LAN Port (Safest)</option>
-                <option value="lan-to-wan">LAN Port → WAN Port</option>
-              </select>
-            </label>
-            <label className="space-y-1 text-xs">
-              <span className="font-semibold text-[var(--ink)]">2nd Router Management IP</span>
-              <input
-                type="text"
-                value={cfg.apIp}
-                onChange={(e) => updateCfg('apIp', e.target.value)}
-                placeholder="e.g., 192.168.1.2"
-                className="w-full px-3 py-2 rounded-lg border border-[var(--line)] bg-[var(--canvas)] text-sm font-mono text-[var(--ink)]"
-              />
-              <span className="text-[11px] text-[var(--ink-muted)]">Must differ from main router (192.168.1.1).</span>
-            </label>
-            <label className="flex items-center gap-2 text-sm text-[var(--ink)] cursor-pointer pt-4">
-              <input
-                type="checkbox"
-                checked={cfg.apModeEnabled}
-                onChange={(e) => updateCfg('apModeEnabled', e.target.checked)}
-                className="h-4 w-4 accent-[var(--accent-primary)]"
-              />
-              <span>Access Point (AP) Mode ON</span>
-            </label>
-            <label className="flex items-center gap-2 text-sm text-[var(--ink)] cursor-pointer pt-4">
-              <input
-                type="checkbox"
-                checked={cfg.apDhcpOff}
-                onChange={(e) => updateCfg('apDhcpOff', e.target.checked)}
-                className="h-4 w-4 accent-[var(--accent-primary)]"
-              />
-              <span>DHCP Server turned OFF</span>
-            </label>
-          </div>
-        )}
-
-        {profile === 'mesh-wifi' && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            <label className="space-y-1 text-xs">
-              <span className="font-semibold text-[var(--ink)]">Satellite Node Placement</span>
-              <select
-                value={cfg.meshSatelliteLink}
-                onChange={(e) =>
-                  updateCfg(
-                    'meshSatelliteLink',
-                    e.target.value as 'wired-backhaul' | 'good-wifi' | 'too-far'
-                  )
-                }
-                className="w-full px-3 py-2 rounded-lg border border-[var(--line)] bg-[var(--canvas)] text-sm text-[var(--ink)]"
-              >
-                <option value="wired-backhaul">Ethernet Cable Backhaul (Best)</option>
-                <option value="good-wifi">Halfway with Strong Wi-Fi Signal</option>
-                <option value="too-far">Too Far Away (Weak / Drops)</option>
-              </select>
-            </label>
-            <label className="flex items-center gap-2 text-sm text-[var(--ink)] cursor-pointer pt-4">
-              <input
-                type="checkbox"
-                checked={cfg.meshMainBridge}
-                onChange={(e) => updateCfg('meshMainBridge', e.target.checked)}
-                className="h-4 w-4 accent-[var(--accent-primary)]"
-              />
-              <span>No Double NAT (Single Router)</span>
-            </label>
-            <label className="flex items-center gap-2 text-sm text-[var(--ink)] cursor-pointer pt-4">
-              <input
-                type="checkbox"
-                checked={cfg.meshSameName}
-                onChange={(e) => updateCfg('meshSameName', e.target.checked)}
-                className="h-4 w-4 accent-[var(--accent-primary)]"
-              />
-              <span>Same Wi-Fi Name Everywhere</span>
-            </label>
-            <label className="flex items-center gap-2 text-sm text-[var(--ink)] cursor-pointer pt-4">
-              <input
-                type="checkbox"
-                checked={cfg.meshFirmwareUpdated}
-                onChange={(e) => updateCfg('meshFirmwareUpdated', e.target.checked)}
-                className="h-4 w-4 accent-[var(--accent-primary)]"
-              />
-              <span>Latest Firmware Installed</span>
-            </label>
-          </div>
-        )}
-
-        {profile === 'business-edge' && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            <label className="space-y-1 text-xs">
-              <span className="font-semibold text-[var(--ink)]">Office Staff VLAN</span>
-              <input
-                type="text"
-                value={cfg.bizOfficeVlan}
-                onChange={(e) => updateCfg('bizOfficeVlan', e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-[var(--line)] bg-[var(--canvas)] text-sm font-mono text-[var(--ink)]"
-              />
-            </label>
-            <label className="space-y-1 text-xs">
-              <span className="font-semibold text-[var(--ink)]">Guest Wi-Fi VLAN</span>
-              <input
-                type="text"
-                value={cfg.bizGuestVlan}
-                onChange={(e) => updateCfg('bizGuestVlan', e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-[var(--line)] bg-[var(--canvas)] text-sm font-mono text-[var(--ink)]"
-              />
-            </label>
-            <label className="space-y-1 text-xs">
-              <span className="font-semibold text-[var(--ink)]">Admin Password</span>
-              <input
-                type="text"
-                value={cfg.adminPassword}
-                onChange={(e) => updateCfg('adminPassword', e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-[var(--line)] bg-[var(--canvas)] text-sm font-mono text-[var(--ink)]"
-              />
-            </label>
-            <div className="space-y-2 pt-2">
-              <label className="flex items-center gap-2 text-xs text-[var(--ink)] cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={cfg.bizWan1Up}
-                  onChange={(e) => updateCfg('bizWan1Up', e.target.checked)}
-                  className="h-3.5 w-3.5 accent-[var(--accent-primary)]"
-                />
-                <span>Primary WAN1 Online</span>
-              </label>
-              <label className="flex items-center gap-2 text-xs text-[var(--ink)] cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={cfg.bizWan2Failover}
-                  onChange={(e) => updateCfg('bizWan2Failover', e.target.checked)}
-                  className="h-3.5 w-3.5 accent-[var(--accent-primary)]"
-                />
-                <span>Backup WAN2 Failover Ready</span>
-              </label>
-              <label className="flex items-center gap-2 text-xs text-[var(--ink)] cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={cfg.bizGuestIsolated}
-                  onChange={(e) => updateCfg('bizGuestIsolated', e.target.checked)}
-                  className="h-3.5 w-3.5 accent-[var(--accent-primary)]"
-                />
-                <span>Block Guests from Office PCs</span>
-              </label>
-            </div>
-          </div>
-        )}
-
-        {isMikrotik && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            <div className="rounded-xl border border-[var(--line)] bg-[var(--canvas)] p-4 space-y-3">
-              <p className="text-xs font-mono uppercase tracking-wider text-[var(--accent-primary)]">
-                1. Bridge &amp; Home/Office LAN
-              </p>
-              <label className="block space-y-1 text-xs">
-                <span className="font-medium text-[var(--ink)]">Router LAN IP</span>
-                <input
-                  type="text"
-                  value={cfg.lanGateway}
-                  onChange={(e) => updateCfg('lanGateway', e.target.value)}
-                  className="w-full px-2.5 py-1.5 rounded border border-[var(--line)] bg-[var(--surface)] text-sm font-mono text-[var(--ink)]"
-                />
-              </label>
-              <label className="block space-y-1 text-xs">
-                <span className="font-medium text-[var(--ink)]">DHCP IP Pool</span>
-                <input
-                  type="text"
-                  value={cfg.dhcpPool}
-                  onChange={(e) => updateCfg('dhcpPool', e.target.value)}
-                  className="w-full px-2.5 py-1.5 rounded border border-[var(--line)] bg-[var(--surface)] text-xs font-mono text-[var(--ink)]"
-                />
-              </label>
-              <label className="flex items-center gap-2 text-xs text-[var(--ink)] cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={cfg.dhcpEnabled}
-                  onChange={(e) => updateCfg('dhcpEnabled', e.target.checked)}
-                  className="h-3.5 w-3.5 accent-[var(--accent-primary)]"
-                />
-                <span>Give IPs automatically (DHCP ON)</span>
-              </label>
-              <label className="flex items-center gap-2 text-xs text-[var(--bad)] font-medium cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={cfg.ether1InBridge}
-                  onChange={(e) => updateCfg('ether1InBridge', e.target.checked)}
-                  className="h-3.5 w-3.5 accent-[var(--bad)]"
-                />
-                <span>Put ether1 (WAN) in bridge-LAN (Trap!)</span>
-              </label>
-            </div>
-
-            <div className="rounded-xl border border-[var(--line)] bg-[var(--canvas)] p-4 space-y-3">
-              <p className="text-xs font-mono uppercase tracking-wider text-[var(--accent-py)]">
-                2. Internet (WAN) &amp; NAT
-              </p>
-              {profile === 'mikrotik-dhcp' && (
-                <label className="flex items-center gap-2 text-xs text-[var(--ink)] cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={cfg.dhcpDefaultRoute}
-                    onChange={(e) => updateCfg('dhcpDefaultRoute', e.target.checked)}
-                    className="h-3.5 w-3.5 accent-[var(--accent-primary)]"
-                  />
-                  <span>Add Default Route = YES</span>
-                </label>
-              )}
-              {profile === 'mikrotik-static' && (
-                <>
-                  <label className="block space-y-1 text-xs">
-                    <span className="font-medium text-[var(--ink)]">Static WAN IP</span>
-                    <input
-                      type="text"
-                      value={cfg.staticWanIp}
-                      onChange={(e) => updateCfg('staticWanIp', e.target.value)}
-                      className="w-full px-2.5 py-1.5 rounded border border-[var(--line)] bg-[var(--surface)] text-sm font-mono text-[var(--ink)]"
-                    />
-                  </label>
-                  <label className="block space-y-1 text-xs">
-                    <span className="font-medium text-[var(--ink)]">ISP Gateway IP</span>
-                    <input
-                      type="text"
-                      value={cfg.staticGateway}
-                      onChange={(e) => updateCfg('staticGateway', e.target.value)}
-                      className="w-full px-2.5 py-1.5 rounded border border-[var(--line)] bg-[var(--surface)] text-sm font-mono text-[var(--ink)]"
-                    />
-                  </label>
-                </>
-              )}
-              {profile === 'mikrotik-pppoe' && (
-                <>
-                  <label className="block space-y-1 text-xs">
-                    <span className="font-medium text-[var(--ink)]">PPPoE Username</span>
-                    <input
-                      type="text"
-                      value={cfg.pppoeUser}
-                      onChange={(e) => updateCfg('pppoeUser', e.target.value)}
-                      className="w-full px-2.5 py-1.5 rounded border border-[var(--line)] bg-[var(--surface)] text-xs font-mono text-[var(--ink)]"
-                    />
-                  </label>
-                  <label className="block space-y-1 text-xs">
-                    <span className="font-medium text-[var(--ink)]">PPPoE Password</span>
-                    <input
-                      type="text"
-                      value={cfg.pppoePass}
-                      onChange={(e) => updateCfg('pppoePass', e.target.value)}
-                      className="w-full px-2.5 py-1.5 rounded border border-[var(--line)] bg-[var(--surface)] text-xs font-mono text-[var(--ink)]"
-                    />
-                  </label>
-                  <label className="flex items-center gap-2 text-xs text-[var(--ink)] cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={cfg.pppoeDefaultRoute}
-                      onChange={(e) => updateCfg('pppoeDefaultRoute', e.target.checked)}
-                      className="h-3.5 w-3.5 accent-[var(--accent-primary)]"
-                    />
-                    <span>Add Default Route = YES</span>
-                  </label>
-                </>
-              )}
-              <label className="block space-y-1 text-xs pt-1">
-                <span className="font-medium text-[var(--ink)]">NAT Out. Interface</span>
-                <select
-                  value={cfg.natOutInterface}
-                  onChange={(e) =>
-                    updateCfg('natOutInterface', e.target.value as SimConfig['natOutInterface'])
-                  }
-                  className="w-full px-2.5 py-1.5 rounded border border-[var(--line)] bg-[var(--surface)] text-xs font-mono text-[var(--ink)]"
-                >
-                  <option value="ether1">ether1</option>
-                  <option value="pppoe-out1">pppoe-out1</option>
-                  <option value="bridge-LAN">bridge-LAN (Wrong)</option>
-                  <option value="none">none (Off)</option>
-                </select>
-              </label>
-              <label className="flex items-center gap-2 text-xs text-[var(--ink)] cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={cfg.natEnabled}
-                  onChange={(e) => updateCfg('natEnabled', e.target.checked)}
-                  className="h-3.5 w-3.5 accent-[var(--accent-primary)]"
-                />
-                <span>NAT masquerade enabled</span>
-              </label>
-            </div>
-
-            <div className="rounded-xl border border-[var(--line)] bg-[var(--canvas)] p-4 space-y-3">
-              <p className="text-xs font-mono uppercase tracking-wider text-[var(--accent-java)]">
-                3. DNS, Firewall &amp; Password
-              </p>
-              <label className="block space-y-1 text-xs">
-                <span className="font-medium text-[var(--ink)]">DNS Server IP</span>
-                <input
-                  type="text"
-                  value={cfg.dnsServer}
-                  onChange={(e) => updateCfg('dnsServer', e.target.value)}
-                  className="w-full px-2.5 py-1.5 rounded border border-[var(--line)] bg-[var(--surface)] text-xs font-mono text-[var(--ink)]"
-                />
-              </label>
-              <label className="flex items-center gap-2 text-xs text-[var(--ink)] cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={cfg.dnsRemoteRequests}
-                  onChange={(e) => updateCfg('dnsRemoteRequests', e.target.checked)}
-                  className="h-3.5 w-3.5 accent-[var(--accent-primary)]"
-                />
-                <span>allow-remote-requests=yes</span>
-              </label>
-              <label className="block space-y-1 text-xs">
-                <span className="font-medium text-[var(--ink)]">Firewall Rule Order</span>
-                <select
-                  value={cfg.firewallOrder}
-                  onChange={(e) =>
-                    updateCfg('firewallOrder', e.target.value as SimConfig['firewallOrder'])
-                  }
-                  className="w-full px-2.5 py-1.5 rounded border border-[var(--line)] bg-[var(--surface)] text-xs text-[var(--ink)]"
-                >
-                  <option value="accept-first">ALLOW above BLOCK (Safe)</option>
-                  <option value="drop-first">BLOCK above ALLOW (Lockout!)</option>
-                  <option value="none">No filter rules</option>
-                </select>
-              </label>
-              <label className="block space-y-1 text-xs">
-                <span className="font-medium text-[var(--ink)]">Admin Password</span>
-                <input
-                  type="text"
-                  value={cfg.adminPassword}
-                  onChange={(e) => updateCfg('adminPassword', e.target.value)}
-                  className="w-full px-2.5 py-1.5 rounded border border-[var(--line)] bg-[var(--surface)] text-xs font-mono text-[var(--ink)]"
-                />
-              </label>
-              <label className="flex items-center gap-2 text-xs text-[var(--ink)] cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={cfg.backupTaken}
-                  onChange={(e) => updateCfg('backupTaken', e.target.checked)}
-                  className="h-3.5 w-3.5 accent-[var(--accent-primary)]"
-                />
-                <span>Backup saved</span>
-              </label>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Interactive Ping & Diagnostic Terminal */}
-      <div className="rounded-xl overflow-hidden border border-[var(--code-line)] bg-[var(--code-bg)] text-[var(--code-ink)]">
-        <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-b border-[var(--code-line)] text-xs font-mono text-slate-300">
-          <div className="flex items-center gap-2">
-            <Terminal className="w-3.5 h-3.5 text-sky-400" />
-            <span>Test Terminal — {meta.short}</span>
-          </div>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {[`ping ${meta.testGateway}`, 'ping 8.8.8.8', 'ping google.com', 'diagnose', 'show config'].map(
-              (c) => (
-                <button
-                  key={c}
-                  type="button"
-                  onClick={() => execute(c)}
-                  className="px-2 py-1 rounded border border-slate-700 hover:border-sky-400 text-[11px] text-slate-200 cursor-pointer"
-                >
-                  {c}
-                </button>
-              )
-            )}
-            <button
-              type="button"
-              onClick={handleCopy}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded border border-slate-700 hover:border-emerald-400 text-[11px] text-slate-200 cursor-pointer"
-            >
-              {copied ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
-              {copied ? 'Copied' : 'Copy'}
-            </button>
-            <button
-              type="button"
-              onClick={() => setTermLog([])}
-              aria-label="Clear terminal"
-              className="p-1 rounded border border-slate-700 hover:border-slate-500 text-slate-400 cursor-pointer"
-            >
-              <RotateCcw className="w-3 h-3" />
-            </button>
-          </div>
-        </div>
-
-        <div className="p-4 max-h-72 overflow-y-auto space-y-3 font-mono text-[12px]">
-          {termLog.length === 0 && (
-            <p className="text-slate-500">Cleared. Click a test button above or type "help".</p>
-          )}
-          {termLog.map((entry, idx) => (
-            <div key={idx} className="space-y-1">
-              <p className="text-emerald-400">&gt; {entry.cmd}</p>
-              <pre className="text-slate-200 whitespace-pre-wrap leading-relaxed pl-2 border-l border-slate-700">
-                {entry.out}
-              </pre>
-            </div>
-          ))}
-        </div>
-
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!cmdInput.trim()) return;
-            execute(cmdInput);
-            setCmdInput('');
-          }}
-          className="flex items-center gap-2 px-4 py-2.5 border-t border-[var(--code-line)]"
-        >
-          <span className="font-mono text-xs text-emerald-400">&gt;</span>
-          <input
-            type="text"
-            value={cmdInput}
-            onChange={(e) => setCmdInput(e.target.value)}
-            placeholder={`Try: ping ${meta.testGateway}, ping 8.8.8.8, ping google.com, diagnose, help`}
-            aria-label="Simulator command input"
-            className="flex-1 bg-transparent text-xs font-mono text-slate-100 placeholder:text-slate-500 focus:outline-none"
+        {/* Live Working Router / ONU Interface */}
+        {isOnu ? (
+          <OnuWebUiSimulator
+            key={profile}
+            brandId={profile}
+            cfg={onuConfigs[profile]}
+            onChange={updateOnuCfg}
           />
-          <button
-            type="submit"
-            className="px-3 py-1 rounded bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold cursor-pointer"
-          >
-            Run
-          </button>
-        </form>
-      </div>
+        ) : (
+          <CoreRouterUiSimulator
+            key={profile}
+            profile={profile}
+            cfg={coreConfigs[profile]}
+            updateCfg={updateCoreCfg}
+          />
+        )}
 
-      {/* Simple Result Banner */}
-      <div
-        className={`rounded-xl border px-4 py-3 text-sm leading-relaxed ${
-          hasFail
-            ? 'border-[var(--bad-line)] bg-[var(--bad-bg)] text-[var(--ink)]'
-            : 'border-[var(--good-line)] bg-[var(--good-bg)] text-[var(--ink)]'
-        }`}
-      >
-        <span className="font-semibold">
-          {hasFail ? 'Needs fixing: ' : 'All good! '}
-        </span>
-        {hasFail
-          ? results
-              .filter((r) => r.status === 'fail')
-              .map((r) => `${r.stage} — check ${r.fixWhere}`)
-              .join(' · ')
-          : `Every important check passed for ${meta.short}. You can safely move on to the next router type!`}
+        {/* Live Easy Check Strip */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
+          {results.map((r) => {
+            const Icon =
+              r.status === 'pass' ? CheckCircle2 : r.status === 'warn' ? AlertTriangle : XCircle;
+            const tone =
+              r.status === 'pass'
+                ? 'border-[var(--good-line)] bg-[var(--good-bg)] text-[var(--good)]'
+                : r.status === 'warn'
+                ? 'border-[var(--accent-java)]/40 bg-[var(--accent-java-soft)] text-[var(--accent-java)]'
+                : 'border-[var(--bad-line)] bg-[var(--bad-bg)] text-[var(--bad)]';
+            return (
+              <div
+                key={r.id}
+                title={r.message}
+                className={`rounded-lg border px-2.5 py-2 flex items-center gap-1.5 text-[11px] font-medium ${tone}`}
+              >
+                <Icon className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">{r.stage}</span>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Diagnostic & Ping Test Console */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 pt-2 border-t border-[var(--line)]">
+          <div className="lg:col-span-7 rounded-xl border border-[#1e2d3f] bg-[#0b1320] text-[#dce8f5] overflow-hidden flex flex-col">
+            <div className="px-3.5 py-2 border-b border-[#1e2d3f] flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+              <span className="inline-flex items-center gap-1.5 text-[#7dd3fc]">
+                <Terminal className="w-3.5 h-3.5" />
+                Simple Test Terminal · {passCount}/{results.length} OK · {liveMarks}/
+                {MARKS_PER_ROUTER} Marks
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {[`ping ${meta.testGateway}`, 'ping 8.8.8.8', 'ping google.com', 'diagnose'].map(
+                  (cmd) => (
+                    <button
+                      key={cmd}
+                      type="button"
+                      onClick={() => execute(cmd)}
+                      className="px-2 py-0.5 rounded border border-[#2a3f57] bg-[#132033] text-[11px] text-[#cfe3f7] hover:border-[#38bdf8] cursor-pointer"
+                    >
+                      {cmd}
+                    </button>
+                  )
+                )}
+              </div>
+            </div>
+
+            <div className="p-3.5 font-mono text-xs leading-relaxed space-y-2.5 max-h-[240px] overflow-y-auto flex-1">
+              {termLog.map((entry, idx) => (
+                <div key={`${entry.cmd}-${idx}`} className="space-y-1">
+                  <p className="text-[#7dd3fc]">&gt; {entry.cmd}</p>
+                  <pre className="whitespace-pre-wrap text-[#dce8f5] font-mono text-[11.5px] pl-2 border-l-2 border-[#2a3f57]">
+                    {entry.out}
+                  </pre>
+                </div>
+              ))}
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!cmdInput.trim()) return;
+                execute(cmdInput);
+                setCmdInput('');
+              }}
+              className="px-3.5 py-2 border-t border-[#1e2d3f] flex items-center gap-2"
+            >
+              <span className="font-mono text-xs text-[#38bdf8]">&gt;</span>
+              <input
+                type="text"
+                value={cmdInput}
+                onChange={(e) => setCmdInput(e.target.value)}
+                placeholder={`Try: ping ${meta.testGateway}, ping google.com, diagnose, help`}
+                className="flex-1 bg-transparent font-mono text-xs text-white placeholder:text-[#647b96] focus:outline-none"
+              />
+              <button
+                type="submit"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#0284c7] text-white font-mono text-[11px] cursor-pointer"
+              >
+                Run <ArrowRight className="w-3 h-3" />
+              </button>
+            </form>
+          </div>
+
+          <div className="lg:col-span-5 rounded-xl border border-[var(--line)] bg-[var(--canvas)] overflow-hidden flex flex-col">
+            <div className="px-3.5 py-2 border-b border-[var(--line)] flex items-center justify-between gap-2 text-xs font-medium text-[var(--ink-secondary)]">
+              <span>{meta.short} · Settings Summary</span>
+              <button
+                type="button"
+                onClick={handleCopy}
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-[var(--line)] bg-[var(--surface)] text-[11px] hover:border-[var(--accent-primary)] cursor-pointer"
+              >
+                {copied ? <Check className="w-3 h-3 text-[var(--good)]" /> : <Copy className="w-3 h-3" />}
+                {copied ? 'Copied' : 'Copy'}
+              </button>
+            </div>
+            <pre className="p-3.5 font-mono text-[11.5px] leading-relaxed text-[var(--ink)] overflow-x-auto flex-1">
+              {summaryScript}
+            </pre>
+            <div
+              className={`px-3.5 py-2 border-t text-xs font-medium ${
+                hasFail
+                  ? 'border-[var(--bad-line)] bg-[var(--bad-bg)] text-[var(--bad)]'
+                  : hasWarn
+                  ? 'border-[var(--accent-java)]/30 bg-[var(--accent-java-soft)] text-[var(--accent-java)]'
+                  : 'border-[var(--good-line)] bg-[var(--good-bg)] text-[var(--good)]'
+              }`}
+            >
+              {hasFail
+                ? `Fix the red items above (${liveMarks}/${MARKS_PER_ROUTER} marks right now).`
+                : hasWarn
+                ? `Almost there (${liveMarks}/${MARKS_PER_ROUTER} marks)! Clear the yellow tips to earn 10/10.`
+                : `Perfect 10/10! Click "Save Score (10/10)" to lock it onto your scoreboard.`}
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );

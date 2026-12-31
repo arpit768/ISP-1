@@ -1,0 +1,6 @@
+{
+  "name": "FTTH & ISP Intern Training Hub",
+  "description": "A plain-English visual training hub for FTTH & ISP L1/L2 interns combining the full network guide, SFP & connector catalogs, and Media Converters & SFP Field Guide with randomized quizzes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

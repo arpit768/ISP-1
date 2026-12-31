@@ -1,0 +1,142 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string &&
+        id.size() >= 1 &&
+        id.size() <= 128 &&
+        id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidPhotoUrl(url) {
+      return url is string &&
+        url.size() <= 500 &&
+        (url.size() == 0 || url.matches('^https://.+'));
+    }
+
+    function isValidLeaderboardEntry(data) {
+      return data.keys().hasAll([
+          'uid',
+          'displayName',
+          'photoURL',
+          'totalCorrect',
+          'totalSlots',
+          'accuracyPct',
+          'completedModules',
+          'bestRoundScore',
+          'totalBankSize',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'photoURL',
+          'totalCorrect',
+          'totalSlots',
+          'accuracyPct',
+          'completedModules',
+          'bestRoundScore',
+          'totalBankSize',
+          'routerLabScore',
+          'routerLabMax',
+          'combinedScore',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.uid is string &&
+        isValidId(data.uid) &&
+        data.uid == request.auth.uid &&
+        data.displayName is string &&
+        data.displayName.size() >= 1 &&
+        data.displayName.size() <= 60 &&
+        isValidPhotoUrl(data.photoURL) &&
+        data.totalSlots is int &&
+        data.totalSlots >= 1 &&
+        data.totalSlots <= 100 &&
+        data.totalCorrect is int &&
+        data.totalCorrect >= 0 &&
+        data.totalCorrect <= data.totalSlots &&
+        data.accuracyPct is int &&
+        data.accuracyPct >= 0 &&
+        data.accuracyPct <= 100 &&
+        data.completedModules is int &&
+        data.completedModules >= 0 &&
+        data.completedModules <= 25 &&
+        data.bestRoundScore is int &&
+        data.bestRoundScore >= data.totalCorrect &&
+        data.bestRoundScore <= 100 &&
+        data.totalBankSize is int &&
+        data.totalBankSize >= 1 &&
+        data.totalBankSize <= 500 &&
+        (!('routerLabScore' in data) || (data.routerLabScore is int && data.routerLabScore >= 0 && data.routerLabScore <= 180)) &&
+        (!('routerLabMax' in data) || (data.routerLabMax is int && data.routerLabMax >= 1 && data.routerLabMax <= 180)) &&
+        (!('routerLabScore' in data) || ('routerLabMax' in data && data.routerLabScore <= data.routerLabMax)) &&
+        (!('combinedScore' in data) || (data.combinedScore is int && data.combinedScore >= data.bestRoundScore && data.combinedScore <= 280 && (('routerLabScore' in data && data.combinedScore == data.bestRoundScore + data.routerLabScore) || (!('routerLabScore' in data) && data.combinedScore == data.bestRoundScore)))) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Competitive public scoreboard (zero PII — only displayName, optional HTTPS avatar, and numeric quiz/lab stats)
+    match /leaderboard/{userId} {
+      allow get: if isValidId(userId);
+      allow list: if resource.data.bestRoundScore >= 0 &&
+        resource.data.bestRoundScore <= 100;
+
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidLeaderboardEntry(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidLeaderboardEntry(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().bestRoundScore >= existing().bestRoundScore &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'photoURL',
+          'totalCorrect',
+          'totalSlots',
+          'accuracyPct',
+          'completedModules',
+          'bestRoundScore',
+          'totalBankSize',
+          'routerLabScore',
+          'routerLabMax',
+          'combinedScore',
+          'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+    }
+  }
+}

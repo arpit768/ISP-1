@@ -1,0 +1,95 @@
+{
+  "entities": {
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public competitive quiz score record for a learner. Contains no email or private PII.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the learner who owns this entry.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Public display name shown on the scoreboard.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "Optional HTTPS avatar URL from Google profile, or empty string.",
+          "maxLength": 500
+        },
+        "totalCorrect": {
+          "type": "integer",
+          "description": "Correct answers in the synced quiz round (0 to totalSlots)."
+        },
+        "totalSlots": {
+          "type": "integer",
+          "description": "Total quiz slots across all training modules (1 to 100)."
+        },
+        "accuracyPct": {
+          "type": "integer",
+          "description": "Percentage score for the synced round (0 to 100)."
+        },
+        "completedModules": {
+          "type": "integer",
+          "description": "Number of modules where all quiz questions were answered (0 to 25)."
+        },
+        "bestRoundScore": {
+          "type": "integer",
+          "description": "Highest round score achieved by this learner (0 to 100)."
+        },
+        "totalBankSize": {
+          "type": "integer",
+          "description": "Size of the randomized MCQ bank when synced (1 to 500)."
+        },
+        "routerLabScore": {
+          "type": "integer",
+          "description": "Optional best Router & ONU Configuration Lab total across 18 devices (0 to 180)."
+        },
+        "routerLabMax": {
+          "type": "integer",
+          "description": "Optional max possible Router & ONU Configuration Lab marks (1 to 180)."
+        },
+        "combinedScore": {
+          "type": "integer",
+          "description": "Optional combined best score (bestRoundScore + routerLabScore, 0 to 280)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the entry was first created (immutable)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the entry was last updated."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "photoURL",
+        "totalCorrect",
+        "totalSlots",
+        "accuracyPct",
+        "completedModules",
+        "bestRoundScore",
+        "totalBankSize",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/leaderboard/{userId}": {
+      "schema": {
+        "$ref": "#/entities/LeaderboardEntry"
+      },
+      "description": "One compact, non-PII competitive scoreboard document per authenticated learner, keyed by their Firebase Auth UID."
+    }
+  }
+}

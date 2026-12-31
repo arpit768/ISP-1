@@ -1,7 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Menu } from 'lucide-react';
+import { LeaderboardView } from './components/LeaderboardView';
 import { ModuleView } from './components/ModuleView';
 import { OverviewHub } from './components/OverviewHub';
+import {
+  createEmptyRouterScores,
+  MARKS_PER_ROUTER,
+  readStoredRouterScores,
+  ROUTER_LAB_STORAGE_KEY,
+  ROUTER_PROFILES,
+  TOTAL_ROUTER_LAB_MARKS,
+  type RouterProfileId,
+} from './components/RouterConfigSimulator';
+import { RouterLabView } from './components/RouterLabView';
 import { Sidebar } from './components/Sidebar';
 import { StudyDrawer } from './components/StudyDrawer';
 import {
@@ -16,6 +27,7 @@ import type { ActiveModuleQuiz } from './types/training';
 import { buildRandomQuiz } from './utils/quizRandomizer';
 
 const THEME_KEY = 'ftth_hub_theme';
+const BEST_QUIZ_KEY = 'ftth_hub_best_quiz_score';
 
 function initializeAllQuizzes(): Record<string, ActiveModuleQuiz> {
   const initial: Record<string, ActiveModuleQuiz> = {};
@@ -34,6 +46,28 @@ export default function App() {
   const [quizzes, setQuizzes] = useState<Record<string, ActiveModuleQuiz>>(() =>
     initializeAllQuizzes()
   );
+  const [routerScores, setRouterScores] = useState<Record<RouterProfileId, number>>(() =>
+    readStoredRouterScores()
+  );
+  const [bestQuizScore, setBestQuizScore] = useState<number>(() => {
+    try {
+      const saved = Number(localStorage.getItem(BEST_QUIZ_KEY));
+      if (Number.isFinite(saved) && saved >= 0) {
+        return Math.min(TOTAL_QUIZ_SLOTS, Math.round(saved));
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    return 0;
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(ROUTER_LAB_STORAGE_KEY, JSON.stringify(routerScores));
+    } catch {
+      // Ignore storage errors
+    }
+  }, [routerScores]);
 
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     try {
@@ -130,6 +164,47 @@ export default function App() {
     }, 0);
   }, [quizzes]);
 
+  useEffect(() => {
+    if (totalCorrect > bestQuizScore) {
+      setBestQuizScore(totalCorrect);
+      try {
+        localStorage.setItem(BEST_QUIZ_KEY, String(totalCorrect));
+      } catch {
+        // Ignore storage errors
+      }
+    }
+  }, [totalCorrect, bestQuizScore]);
+
+  const effectiveBestQuizScore = Math.max(bestQuizScore, totalCorrect);
+
+  const routerLabTotal = useMemo(
+    () => ROUTER_PROFILES.reduce((sum, p) => sum + (routerScores[p.id] ?? 0), 0),
+    [routerScores]
+  );
+  const routerLabPassedCount = useMemo(
+    () => ROUTER_PROFILES.filter((p) => (routerScores[p.id] ?? 0) === MARKS_PER_ROUTER).length,
+    [routerScores]
+  );
+  const combinedTotal = effectiveBestQuizScore + routerLabTotal;
+  const combinedMax = TOTAL_QUIZ_SLOTS + TOTAL_ROUTER_LAB_MARKS;
+
+  const handleSaveRouterScore = (id: RouterProfileId, score: number) => {
+    const safeScore = Math.min(MARKS_PER_ROUTER, Math.max(0, Math.round(score)));
+    setRouterScores((prev) => ({ ...prev, [id]: Math.max(prev[id] ?? 0, safeScore) }));
+  };
+
+  const handleResetRouterScores = () => {
+    setRouterScores(createEmptyRouterScores());
+  };
+
+  const completedModules = useMemo(() => {
+    return Object.values(quizzes).filter(
+      (qState) =>
+        qState.questions.length > 0 &&
+        Object.keys(qState.answers).length >= qState.questions.length
+    ).length;
+  }, [quizzes]);
+
   const activeModuleIndex = TRAINING_MODULES.findIndex((m) => m.id === activeView);
   const activeModule = activeModuleIndex >= 0 ? TRAINING_MODULES[activeModuleIndex] : null;
   const prevModule = activeModuleIndex > 0 ? TRAINING_MODULES[activeModuleIndex - 1] : null;
@@ -152,9 +227,13 @@ export default function App() {
           <Menu className="w-5 h-5 text-[var(--accent-primary)]" />
           <span>FTTH Intern Hub</span>
         </button>
-        <span className="text-xs font-mono text-[var(--accent-primary)] font-semibold tabular-nums">
-          {totalCorrect}/{TOTAL_QUIZ_SLOTS}
-        </span>
+        <button
+          type="button"
+          onClick={() => handleSelectView('leaderboard')}
+          className="text-xs font-mono text-[var(--accent-primary)] font-semibold tabular-nums cursor-pointer"
+        >
+          {combinedTotal}/{combinedMax}
+        </button>
       </div>
 
       <Sidebar
@@ -169,17 +248,45 @@ export default function App() {
         mobileOpen={mobileOpen}
         onCloseMobile={() => setMobileOpen(false)}
         totalCorrect={totalCorrect}
+        bestQuizScore={effectiveBestQuizScore}
         totalSlots={TOTAL_QUIZ_SLOTS}
+        routerLabTotal={routerLabTotal}
+        routerLabMax={TOTAL_ROUTER_LAB_MARKS}
       />
 
       <main className="relative z-10 lg:ml-[276px] print-full">
         <div className="max-w-5xl mx-auto px-5 sm:px-8 py-8 sm:py-10">
-          {activeModule ? (
+          {activeView === 'leaderboard' ? (
+            <LeaderboardView
+              totalCorrect={totalCorrect}
+              bestQuizScore={effectiveBestQuizScore}
+              totalSlots={TOTAL_QUIZ_SLOTS}
+              routerLabTotal={routerLabTotal}
+              routerLabMax={TOTAL_ROUTER_LAB_MARKS}
+              routerLabPassedCount={routerLabPassedCount}
+              completedModules={completedModules}
+              totalBankSize={TOTAL_BANK_SIZE}
+              onStartQuiz={() => handleSelectView('mod1')}
+              onOpenRouterLab={() => handleSelectView('router-lab')}
+            />
+          ) : activeView === 'router-lab' ? (
+            <RouterLabView
+              routerScores={routerScores}
+              onSaveRouterScore={handleSaveRouterScore}
+              onResetRouterScores={handleResetRouterScores}
+              bestQuizScore={effectiveBestQuizScore}
+              totalQuizSlots={TOTAL_QUIZ_SLOTS}
+              onNavigateModule={handleSelectView}
+            />
+          ) : activeModule ? (
             <ModuleView
               module={activeModule}
               prevModule={prevModule}
               nextModule={nextModule}
               quiz={quizzes[activeModule.id]}
+              routerScores={routerScores}
+              onSaveRouterScore={handleSaveRouterScore}
+              onResetRouterScores={handleResetRouterScores}
               onSelectStudy={(id) => {
                 if (STUDY_TOPICS[id]) setSelectedStudyId(id);
               }}
@@ -196,16 +303,20 @@ export default function App() {
               onSelectStudy={(id) => {
                 if (STUDY_TOPICS[id]) setSelectedStudyId(id);
               }}
+              onOpenLeaderboard={() => handleSelectView('leaderboard')}
               onShuffleAll={handleShuffleAllQuizzes}
               totalCorrect={totalCorrect}
+              bestQuizScore={effectiveBestQuizScore}
               totalSlots={TOTAL_QUIZ_SLOTS}
               totalBankSize={TOTAL_BANK_SIZE}
+              routerLabTotal={routerLabTotal}
+              routerLabMax={TOTAL_ROUTER_LAB_MARKS}
             />
           )}
 
           <footer className="mt-12 pt-6 border-t border-[var(--line)] flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--ink-muted)] no-print">
             <span>FTTH &amp; ISP L1/L2 Intern Training Hub · Internal Onboarding Edition</span>
-            <span>Includes FTTH Guide, SFP/Media Converter Guide, OLT Deep-Dive &amp; MikroTik v7 PDF</span>
+            <span>Includes FTTH Guide, SFP/Media Converter Guide, OLT Deep-Dive, All-Brand ONU Logins &amp; MikroTik v7 + WinBox 4 PDF</span>
           </footer>
         </div>
       </main>

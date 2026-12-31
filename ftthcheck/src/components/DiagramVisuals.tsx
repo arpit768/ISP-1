@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight, Check, Copy, Maximize2, RotateCcw, Terminal, X } from 'lucide-react';
-import { RouterConfigSimulator } from './RouterConfigSimulator';
+import { RouterConfigSimulator, type RouterProfileId } from './RouterConfigSimulator';
 import type { CustomVisualId } from '../types/training';
 
 interface CustomVisualProps {
   visualId: CustomVisualId;
   onSelectStudy: (studyId: string) => void;
+  routerScores?: Record<RouterProfileId, number>;
+  onSaveRouterScore?: (id: RouterProfileId, score: number) => void;
+  onResetRouterScores?: () => void;
 }
 
 const FIELD_CHECKLIST_ITEMS: string[] = [
@@ -1477,7 +1480,13 @@ function IspServerRackVisual({ onSelectStudy }: { onSelectStudy: (id: string) =>
   );
 }
 
-export function CustomVisual({ visualId, onSelectStudy }: CustomVisualProps) {
+export function CustomVisual({
+  visualId,
+  onSelectStudy,
+  routerScores,
+  onSaveRouterScore,
+  onResetRouterScores,
+}: CustomVisualProps) {
   switch (visualId) {
     case 'power-gauge':
       return <PowerGaugeVisual onSelectStudy={onSelectStudy} />;
@@ -1508,7 +1517,13 @@ export function CustomVisual({ visualId, onSelectStudy }: CustomVisualProps) {
     case 'mikrotik-checklist':
       return <MikrotikChecklistVisual />;
     case 'router-config-simulator':
-      return <RouterConfigSimulator />;
+      return (
+        <RouterConfigSimulator
+          savedScores={routerScores}
+          onSaveRouterScore={onSaveRouterScore}
+          onResetAllScores={onResetRouterScores}
+        />
+      );
     case 'ftth-journey-image':
       return <FtthJourneyImageVisual onSelectStudy={onSelectStudy} />;
     case 'optics-kit-image':

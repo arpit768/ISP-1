@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { CustomVisual, ZoomableFigure } from './DiagramVisuals';
 import { QuizEngine } from './QuizEngine';
+import { TOTAL_ROUTER_LAB_MARKS, type RouterProfileId } from './RouterConfigSimulator';
 import type { ActiveModuleQuiz, FlowNodeItem, TrainingModule } from '../types/training';
 
 interface ModuleViewProps {
@@ -20,6 +21,9 @@ interface ModuleViewProps {
   prevModule: TrainingModule | null;
   nextModule: TrainingModule | null;
   quiz: ActiveModuleQuiz;
+  routerScores?: Record<RouterProfileId, number>;
+  onSaveRouterScore?: (id: RouterProfileId, score: number) => void;
+  onResetRouterScores?: () => void;
   onSelectStudy: (studyId: string) => void;
   onNavigateModule: (moduleId: string) => void;
   onAnswerQuiz: (questionIndex: number, optionIndex: number) => void;
@@ -55,6 +59,9 @@ export function ModuleView({
   prevModule,
   nextModule,
   quiz,
+  routerScores,
+  onSaveRouterScore,
+  onResetRouterScores,
   onSelectStudy,
   onNavigateModule,
   onAnswerQuiz,
@@ -386,6 +393,9 @@ export function ModuleView({
                 <CustomVisual
                   visualId={section.customVisual}
                   onSelectStudy={onSelectStudy}
+                  routerScores={routerScores}
+                  onSaveRouterScore={onSaveRouterScore}
+                  onResetRouterScores={onResetRouterScores}
                 />
               )}
 
@@ -570,10 +580,13 @@ export function ModuleView({
         ) : (
           <button
             type="button"
-            onClick={() => onNavigateModule('overview')}
+            onClick={() => onNavigateModule('router-lab')}
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[var(--accent-primary)] text-white text-sm font-semibold hover:opacity-90 cursor-pointer transition-opacity"
           >
-            Finish &amp; Return to Hub
+            <span>
+              <span className="opacity-80 mr-1">Next:</span>
+              Final Router Lab ({TOTAL_ROUTER_LAB_MARKS} Marks)
+            </span>
             <ArrowRight className="w-4 h-4" />
           </button>
         )}

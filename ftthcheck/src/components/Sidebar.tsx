@@ -1,4 +1,4 @@
-import { BookOpen, Home, Moon, Printer, Search, Sun, X } from 'lucide-react';
+import { Award, BookOpen, Home, Moon, Printer, Search, Sun, Trophy, X } from 'lucide-react';
 import type { ActiveModuleQuiz, ModuleGroupId, TrainingModule } from '../types/training';
 
 interface SidebarProps {
@@ -13,7 +13,10 @@ interface SidebarProps {
   mobileOpen: boolean;
   onCloseMobile: () => void;
   totalCorrect: number;
+  bestQuizScore: number;
   totalSlots: number;
+  routerLabTotal: number;
+  routerLabMax: number;
 }
 
 const GROUPS: { id: ModuleGroupId; label: string }[] = [
@@ -34,7 +37,10 @@ export function Sidebar({
   mobileOpen,
   onCloseMobile,
   totalCorrect,
+  bestQuizScore,
   totalSlots,
+  routerLabTotal,
+  routerLabMax,
 }: SidebarProps) {
   const q = searchQuery.trim().toLowerCase();
   const filteredModules = q
@@ -47,7 +53,9 @@ export function Sidebar({
       )
     : modules;
 
-  const progressPct = totalSlots > 0 ? Math.round((totalCorrect / totalSlots) * 100) : 0;
+  const combinedMax = totalSlots + routerLabMax;
+  const combinedTotal = bestQuizScore + routerLabTotal;
+  const progressPct = combinedMax > 0 ? Math.round((combinedTotal / combinedMax) * 100) : 0;
 
   return (
     <>
@@ -112,7 +120,7 @@ export function Sidebar({
         </div>
 
         <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-5" aria-label="Training modules">
-          <div>
+          <div className="space-y-0.5">
             <button
               type="button"
               onClick={() => {
@@ -127,6 +135,21 @@ export function Sidebar({
             >
               <Home className="w-4 h-4 shrink-0" />
               <span>Overview &amp; Hub</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                onSelectView('leaderboard');
+                onCloseMobile();
+              }}
+              className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
+                activeView === 'leaderboard'
+                  ? 'bg-[var(--accent-primary-soft)] text-[var(--accent-primary)]'
+                  : 'text-[var(--ink-secondary)] hover:bg-[var(--surface-muted)] hover:text-[var(--ink)]'
+              }`}
+            >
+              <Trophy className="w-4 h-4 shrink-0" />
+              <span>Live Scoreboard</span>
             </button>
           </div>
 
@@ -194,14 +217,58 @@ export function Sidebar({
               No modules match &ldquo;{searchQuery}&rdquo;.
             </p>
           )}
+
+          <div>
+            <p className="px-3 mb-1.5 text-[11px] font-mono uppercase tracking-wider text-[var(--ink-muted)]">
+              Final Practical Lab
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                onSelectView('router-lab');
+                onCloseMobile();
+              }}
+              className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left text-sm transition-colors cursor-pointer ${
+                activeView === 'router-lab'
+                  ? 'bg-[var(--accent-primary-soft)] text-[var(--accent-primary)] font-semibold'
+                  : 'text-[var(--ink-secondary)] hover:bg-[var(--surface-muted)] hover:text-[var(--ink)]'
+              }`}
+            >
+              <Award className="w-4 h-4 shrink-0 text-[var(--accent-primary)]" />
+              <span className="flex-1 truncate">Router Config Lab</span>
+              <span
+                className={`font-mono text-[11px] tabular-nums shrink-0 ${
+                  routerLabTotal === routerLabMax
+                    ? 'text-[var(--good)] font-semibold'
+                    : 'text-[var(--ink-muted)]'
+                }`}
+              >
+                {routerLabTotal}/{routerLabMax}
+              </span>
+            </button>
+          </div>
         </nav>
 
         <div className="p-4 border-t border-[var(--line)] space-y-3 bg-[var(--surface)]">
-          <div>
-            <div className="flex items-center justify-between text-xs mb-1.5">
-              <span className="text-[var(--ink-muted)]">Quiz mastery</span>
-              <span className="font-mono font-semibold text-[var(--ink)] tabular-nums">
-                {totalCorrect} / {totalSlots} ({progressPct}%)
+          <div className="space-y-1.5 text-xs">
+            <div className="flex items-center justify-between">
+              <span className="text-[var(--ink-muted)]">Quiz (now / best)</span>
+              <span className="font-mono font-medium text-[var(--ink)] tabular-nums">
+                {totalCorrect}/{totalSlots} · {bestQuizScore}/{totalSlots}
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-[var(--ink-muted)]">
+                Router Lab ({Math.round(routerLabMax / 10)}×10)
+              </span>
+              <span className="font-mono font-medium text-[var(--ink)] tabular-nums">
+                {routerLabTotal}/{routerLabMax}
+              </span>
+            </div>
+            <div className="flex items-center justify-between pt-1 border-t border-[var(--line)]">
+              <span className="font-semibold text-[var(--ink)]">Total Score</span>
+              <span className="font-mono font-bold text-[var(--accent-primary)] tabular-nums">
+                {combinedTotal}/{combinedMax} ({progressPct}%)
               </span>
             </div>
             <div className="h-1.5 w-full rounded-full bg-[var(--surface-muted)] overflow-hidden">

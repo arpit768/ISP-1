@@ -63,6 +63,9 @@ service cloud.firestore {
           'completedModules',
           'bestRoundScore',
           'totalBankSize',
+          'routerLabScore',
+          'routerLabMax',
+          'combinedScore',
           'createdAt',
           'updatedAt'
         ]) &&
@@ -91,11 +94,35 @@ service cloud.firestore {
         data.totalBankSize is int &&
         data.totalBankSize >= 1 &&
         data.totalBankSize <= 500 &&
+        (!('routerLabScore' in data) || (data.routerLabScore is int && data.routerLabScore >= 0 && data.routerLabScore <= 180)) &&
+        (!('routerLabMax' in data) || (data.routerLabMax is int && data.routerLabMax >= 1 && data.routerLabMax <= 180)) &&
+        (!('routerLabScore' in data) || ('routerLabMax' in data && data.routerLabScore <= data.routerLabMax)) &&
+        (!('combinedScore' in data) || (data.combinedScore is int && data.combinedScore >= data.bestRoundScore && data.combinedScore <= 280 && (('routerLabScore' in data && data.combinedScore == data.bestRoundScore + data.routerLabScore) || (!('routerLabScore' in data) && data.combinedScore == data.bestRoundScore)))) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
 
-    // Competitive public scoreboard (zero PII — only displayName, optional HTTPS avatar, and numeric quiz stats)
+    // Private per-user learning state. Only the authenticated, verified owner can read or write it.
+    match /users/{userId}/progress/{progressId} {
+      function validProgress(data) {
+        return data.keys().hasAll(['uid', 'quizzes', 'routerScores', 'bestQuizScore', 'updatedAt']) &&
+          data.keys().hasOnly(['uid', 'quizzes', 'routerScores', 'bestQuizScore', 'updatedAt']) &&
+          data.uid == request.auth.uid &&
+          data.quizzes is map &&
+          data.routerScores is map &&
+          data.bestQuizScore is int &&
+          data.bestQuizScore >= 0 &&
+          data.bestQuizScore <= 100 &&
+          data.updatedAt == request.time;
+      }
+
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create, update: if isOwner(userId) && validProgress(request.resource.data);
+      allow delete: if isOwner(userId);
+    }
+
+    // Competitive public scoreboard (zero PII — only displayName, optional HTTPS avatar, and numeric quiz/lab stats)
     match /leaderboard/{userId} {
       allow get: if isValidId(userId);
       allow list: if resource.data.bestRoundScore >= 0 &&
@@ -123,6 +150,9 @@ service cloud.firestore {
           'completedModules',
           'bestRoundScore',
           'totalBankSize',
+          'routerLabScore',
+          'routerLabMax',
+          'combinedScore',
           'updatedAt'
         ]);
 

@@ -102,6 +102,26 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    // Private per-user learning state. Only the authenticated, verified owner can read or write it.
+    match /users/{userId}/progress/{progressId} {
+      function validProgress(data) {
+        return data.keys().hasAll(['uid', 'quizzes', 'routerScores', 'bestQuizScore', 'updatedAt']) &&
+          data.keys().hasOnly(['uid', 'quizzes', 'routerScores', 'bestQuizScore', 'updatedAt']) &&
+          data.uid == request.auth.uid &&
+          data.quizzes is map &&
+          data.routerScores is map &&
+          data.bestQuizScore is int &&
+          data.bestQuizScore >= 0 &&
+          data.bestQuizScore <= 100 &&
+          data.updatedAt == request.time;
+      }
+
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create, update: if isOwner(userId) && validProgress(request.resource.data);
+      allow delete: if isOwner(userId);
+    }
+
     // Competitive public scoreboard (zero PII — only displayName, optional HTTPS avatar, and numeric quiz/lab stats)
     match /leaderboard/{userId} {
       allow get: if isValidId(userId);

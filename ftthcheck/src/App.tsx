@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Menu } from 'lucide-react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
+import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { LeaderboardView } from './components/LeaderboardView';
 import { ModuleView } from './components/ModuleView';
 import { OverviewHub } from './components/OverviewHub';
@@ -16,7 +17,7 @@ import {
 import { RouterLabView } from './components/RouterLabView';
 import { Sidebar } from './components/Sidebar';
 import { StudyDrawer } from './components/StudyDrawer';
-import { auth } from './firebase';
+import { auth, db, googleProvider, signInWithPopup, signOut } from './firebase';
 import {
   QUIZ_BANKS,
   TOTAL_BANK_SIZE,
@@ -30,6 +31,8 @@ import { buildRandomQuiz } from './utils/quizRandomizer';
 
 const THEME_KEY = 'ftth_hub_theme';
 const BEST_QUIZ_KEY = 'ftth_hub_best_quiz_score';
+const USER_PROGRESS_COLLECTION = 'users';
+const USER_PROGRESS_DOCUMENT = 'state';
 
 function initializeAllQuizzes(): Record<string, ActiveModuleQuiz> {
   const initial: Record<string, ActiveModuleQuiz> = {};
@@ -50,6 +53,11 @@ export default function App() {
   );
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
+  const [progressLoaded, setProgressLoaded] = useState(false);
+  const [progressOwnerUid, setProgressOwnerUid] = useState<string | null>(null);
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authError, setAuthError] = useState('');
+  const [cloudSaveState, setCloudSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [routerScores, setRouterScores] = useState<Record<RouterProfileId, number>>(() =>
     readStoredRouterScores()
   );
@@ -81,6 +89,86 @@ export default function App() {
     return unsubscribe;
   }, []);
 
+  // Load this Google user's learning state from Firestore before enabling cloud saves.
+  useEffect(() => {
+    if (!user) {
+      setProgressLoaded(false);
+      setProgressOwnerUid(null);
+      return;
+    }
+    let cancelled = false;
+    setProgressLoaded(false);
+    setProgressOwnerUid(null);
+    setCloudSaveState('idle');
+    // Clear the previous session's in-memory state before loading another account.
+    setQuizzes(initializeAllQuizzes());
+    setRouterScores(createEmptyRouterScores());
+    setBestQuizScore(0);
+    (async () => {
+      try {
+        const progressRef = doc(db, USER_PROGRESS_COLLECTION, user.uid, 'progress', USER_PROGRESS_DOCUMENT);
+        const snapshot = await getDoc(progressRef);
+        if (cancelled) return;
+        if (snapshot.exists()) {
+          const data = snapshot.data();
+          if (data.quizzes && typeof data.quizzes === 'object') {
+            setQuizzes(data.quizzes as Record<string, ActiveModuleQuiz>);
+          } else {
+            setQuizzes(initializeAllQuizzes());
+          }
+          if (data.routerScores && typeof data.routerScores === 'object') {
+            const cleanScores = createEmptyRouterScores();
+            for (const profile of ROUTER_PROFILES) {
+              const value = Number((data.routerScores as Record<string, unknown>)[profile.id]);
+              if (Number.isFinite(value)) {
+                cleanScores[profile.id] = Math.min(MARKS_PER_ROUTER, Math.max(0, Math.round(value)));
+              }
+            }
+            setRouterScores(cleanScores);
+          } else {
+            setRouterScores(createEmptyRouterScores());
+          }
+          const savedBest = Number(data.bestQuizScore);
+          setBestQuizScore(Number.isFinite(savedBest) ? Math.min(TOTAL_QUIZ_SLOTS, Math.max(0, Math.round(savedBest))) : 0);
+        }
+        setProgressOwnerUid(user.uid);
+        setProgressLoaded(true);
+      } catch (error) {
+        console.error('Unable to load your saved learning progress:', error);
+        if (!cancelled) {
+          setCloudSaveState('error');
+          // Do not overwrite an existing cloud record when its initial read failed.
+          setProgressOwnerUid(null);
+          setProgressLoaded(true);
+        }
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [user?.uid]);
+
+  // Debounced per-user persistence. Theme and UI preferences remain local to the device.
+  useEffect(() => {
+    if (!user || !progressLoaded || progressOwnerUid !== user.uid) return;
+    setCloudSaveState('saving');
+    const timer = window.setTimeout(async () => {
+      try {
+        const progressRef = doc(db, USER_PROGRESS_COLLECTION, user.uid, 'progress', USER_PROGRESS_DOCUMENT);
+        await setDoc(progressRef, {
+          uid: user.uid,
+          quizzes,
+          routerScores,
+          bestQuizScore,
+          updatedAt: serverTimestamp(),
+        }, { merge: true });
+        setCloudSaveState('saved');
+      } catch (error) {
+        console.error('Unable to save your learning progress:', error);
+        setCloudSaveState('error');
+      }
+    }, 900);
+    return () => window.clearTimeout(timer);
+  }, [user?.uid, progressLoaded, progressOwnerUid, quizzes, routerScores, bestQuizScore]);
+
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     try {
       const saved = localStorage.getItem(THEME_KEY);
@@ -104,6 +192,29 @@ export default function App() {
       // Ignore storage errors
     }
   }, [theme]);
+
+  const handleGoogleLogin = async () => {
+    setAuthBusy(true);
+    setAuthError('');
+    try {
+      await signInWithPopup(auth, googleProvider);
+    } catch (error) {
+      const code = (error as { code?: string })?.code ?? '';
+      if (code === 'auth/unauthorized-domain') {
+        setAuthError('This domain is not authorized. Add your Vercel domain in Firebase Console → Authentication → Settings → Authorized domains.');
+      } else if (code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') {
+        setAuthError('Google sign-in could not complete. Please allow popups and try again.');
+      }
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    setProgressLoaded(false);
+    setProgressOwnerUid(null);
+    await signOut(auth);
+  };
 
   const handleSelectView = (viewId: string) => {
     setActiveView(viewId);
@@ -227,6 +338,48 @@ export default function App() {
 
   const activeStudyTopic = selectedStudyId ? STUDY_TOPICS[selectedStudyId] ?? null : null;
 
+  if (!authReady) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[var(--canvas)] text-[var(--ink)] p-6">
+        <div className="text-sm text-[var(--ink-muted)]">Checking your Google sign-in…</div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[var(--canvas)] text-[var(--ink)] p-6">
+        <div className="w-full max-w-md rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-8 shadow-xl">
+          <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--accent-primary-soft)] text-[var(--accent-primary)] text-2xl font-bold">FT</div>
+          <p className="text-xs font-mono uppercase tracking-widest text-[var(--accent-primary)] text-center">FTTH Intern Training Hub</p>
+          <h1 className="mt-3 text-2xl font-bold text-center">Sign in to continue</h1>
+          <p className="mt-3 text-sm leading-relaxed text-center text-[var(--ink-secondary)]">
+            Use your Google account to access the training modules. Your quiz results, router lab scores and learning progress will be saved securely to your account.
+          </p>
+          <button
+            type="button"
+            onClick={handleGoogleLogin}
+            disabled={authBusy}
+            className="mt-7 w-full inline-flex items-center justify-center gap-3 rounded-xl bg-[var(--accent-primary)] px-5 py-3 text-white font-semibold hover:opacity-90 disabled:opacity-60"
+          >
+            <span className="rounded-full bg-white text-[#4285F4] w-6 h-6 flex items-center justify-center text-sm font-bold">G</span>
+            {authBusy ? 'Connecting to Google…' : 'Continue with Google'}
+          </button>
+          {authError && <p role="alert" className="mt-4 text-sm text-red-600 text-center">{authError}</p>}
+          <p className="mt-5 text-[11px] text-center text-[var(--ink-muted)]">Your account is used to keep your learning progress private and synchronized.</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!progressLoaded) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[var(--canvas)] text-[var(--ink)] p-6">
+        <div className="text-sm text-[var(--ink-muted)]">Loading your saved training progress…</div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[var(--canvas)] text-[var(--ink)]">
       <div className="lg:hidden sticky top-0 z-20 flex items-center justify-between px-4 py-3 bg-[var(--surface)]/95 backdrop-blur-sm border-b border-[var(--line)] no-print">
@@ -239,6 +392,10 @@ export default function App() {
           <Menu className="w-5 h-5 text-[var(--accent-primary)]" />
           <span>FTTH Intern Hub</span>
         </button>
+        <div className="flex items-center gap-2">
+          {user.photoURL && <img src={user.photoURL} alt="" className="w-7 h-7 rounded-full" referrerPolicy="no-referrer" />}
+          <button type="button" onClick={handleLogout} className="text-xs text-[var(--ink-muted)]">Sign out</button>
+        </div>
         <button
           type="button"
           onClick={() => handleSelectView('leaderboard')}
@@ -268,6 +425,21 @@ export default function App() {
 
       <main className="relative z-10 lg:ml-[276px] print-full">
         <div className="max-w-5xl mx-auto px-5 sm:px-8 py-8 sm:py-10">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 py-3 text-xs">
+            <div className="flex min-w-0 items-center gap-2">
+              {user.photoURL && <img src={user.photoURL} alt="" className="h-8 w-8 rounded-full" referrerPolicy="no-referrer" />}
+              <div className="min-w-0">
+                <p className="font-semibold text-[var(--ink)] truncate">{user.displayName || 'Google learner'}</p>
+                <p className="text-[var(--ink-muted)] truncate">{user.email}</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-3">
+              <span className={cloudSaveState === 'error' ? 'text-red-600' : 'text-[var(--ink-muted)]'}>
+                {cloudSaveState === 'saving' ? 'Saving progress…' : cloudSaveState === 'saved' ? 'Progress saved' : cloudSaveState === 'error' ? 'Cloud save issue' : 'Cloud sync ready'}
+              </span>
+              <button type="button" onClick={handleLogout} className="font-semibold text-[var(--accent-primary)] hover:underline">Sign out</button>
+            </div>
+          </div>
           {activeView === 'leaderboard' ? (
             <LeaderboardView
               user={user}

@@ -115,12 +115,295 @@ h1, h2, h3, h4 {
   animation: panelEnter 200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+@keyframes imgKenBurns {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.045) translate3d(-0.6%, -0.5%, 0);
+  }
+  100% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+}
+
+@keyframes imgSheenSweep {
+  0% {
+    transform: translate3d(-120%, 0, 0) skewX(-18deg);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.45;
+  }
+  100% {
+    transform: translate3d(220%, 0, 0) skewX(-18deg);
+    opacity: 0;
+  }
+}
+
+@keyframes lightboxFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes lightboxZoom {
+  from {
+    opacity: 0;
+    transform: scale(0.93) translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+}
+
+@keyframes avatarPop {
+  from {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.img-frame {
+  position: relative;
+  overflow: hidden;
+  transition: box-shadow 260ms cubic-bezier(0.16, 1, 0.3, 1), border-color 220ms ease;
+}
+
+.img-frame::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 48%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.28) 50%,
+    transparent 100%
+  );
+  transform: translate3d(-130%, 0, 0) skewX(-18deg);
+  pointer-events: none;
+  opacity: 0;
+}
+
+.img-frame:hover {
+  border-color: var(--accent-primary);
+  box-shadow: 0 12px 28px -12px rgba(2, 132, 199, 0.28);
+}
+
+.img-frame:hover::after {
+  animation: imgSheenSweep 850ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.img-reveal {
+  opacity: 0;
+  transform: translate3d(0, 16px, 0) scale(0.985);
+  transition:
+    opacity 540ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 540ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform, opacity;
+}
+
+.img-reveal.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+.img-ken-burns {
+  animation: imgKenBurns 18s ease-in-out infinite;
+  transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1), filter 320ms ease;
+  will-change: transform;
+}
+
+.img-frame:hover .img-ken-burns {
+  animation-play-state: paused;
+  transform: scale(1.045);
+  filter: saturate(1.04) contrast(1.02);
+}
+
+.lightbox-backdrop {
+  animation: lightboxFade 190ms ease-out forwards;
+}
+
+.lightbox-image {
+  animation: lightboxZoom 280ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.avatar-animate {
+  animation: avatarPop 320ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 200ms ease;
+}
+
+.avatar-animate:hover {
+  transform: scale(1.08);
+  box-shadow: 0 6px 14px -4px rgba(2, 132, 199, 0.35);
+}
+
+.banner-img-animate {
+  animation: imgKenBurns 22s ease-in-out infinite;
+  transition: transform 380ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.banner-img-animate:hover {
+  animation-play-state: paused;
+  transform: scale(1.03);
+}
+
+.diagram-node-enter {
+  animation: panelEnter 320ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+@keyframes adminTabEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes staggerIn {
+  from {
+    opacity: 0;
+    transform: translate3d(-6px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes toastSlide {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -8px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes underlineGrow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.admin-tab-enter {
+  animation: adminTabEnter 240ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.stagger-row {
+  animation: staggerIn 280ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.stagger-row:nth-child(1) { animation-delay: 20ms; }
+.stagger-row:nth-child(2) { animation-delay: 50ms; }
+.stagger-row:nth-child(3) { animation-delay: 80ms; }
+.stagger-row:nth-child(4) { animation-delay: 110ms; }
+.stagger-row:nth-child(5) { animation-delay: 140ms; }
+.stagger-row:nth-child(6) { animation-delay: 170ms; }
+.stagger-row:nth-child(n+7) { animation-delay: 190ms; }
+
+.toast-slide {
+  animation: toastSlide 240ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.tab-underline {
+  position: relative;
+}
+
+.tab-underline::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background-color: var(--accent-primary);
+  transform-origin: left center;
+  animation: underlineGrow 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.btn-tactile {
+  transition:
+    transform 140ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    opacity 160ms ease;
+}
+
+.btn-tactile:active:not(:disabled) {
+  transform: scale(0.975);
+}
+
+.gallery-thumb {
+  transition:
+    transform 240ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 180ms ease,
+    box-shadow 220ms ease;
+}
+
+.gallery-thumb:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px -10px rgba(2, 132, 199, 0.32);
+}
+
+.gallery-thumb img {
+  transition: transform 380ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.gallery-thumb:hover img {
+  transform: scale(1.07);
+}
+
+.img-badge-pulse {
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1), background-color 180ms ease;
+}
+
+.img-frame:hover .img-badge-pulse {
+  transform: translateY(-1px) scale(1.03);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .panel-enter,
   .study-node,
+  .img-frame,
+  .img-frame::after,
+  .img-reveal,
+  .img-ken-burns,
+  .lightbox-backdrop,
+  .lightbox-image,
+  .avatar-animate,
+  .banner-img-animate,
+  .diagram-node-enter,
+  .admin-tab-enter,
+  .stagger-row,
+  .toast-slide,
+  .tab-underline::after,
+  .btn-tactile,
+  .gallery-thumb,
+  .gallery-thumb img,
   body {
     animation: none !important;
     transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
   }
 }
 
@@ -132,6 +415,21 @@ h1, h2, h3, h4 {
     margin-left: 0 !important;
     max-width: 100% !important;
     padding: 0 !important;
+  }
+  .img-ken-burns,
+  .banner-img-animate,
+  .img-reveal,
+  .avatar-animate,
+  .admin-tab-enter,
+  .stagger-row,
+  .img-frame::after {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    display: block;
+  }
+  .img-frame::after {
+    display: none !important;
   }
   body {
     background: #ffffff !important;

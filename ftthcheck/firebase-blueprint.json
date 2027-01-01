@@ -28,7 +28,7 @@
         },
         "totalSlots": {
           "type": "integer",
-          "description": "Total quiz slots across all training modules (1 to 100)."
+          "description": "Total quiz slots across all training modules (1 to 200)."
         },
         "accuracyPct": {
           "type": "integer",
@@ -36,15 +36,15 @@
         },
         "completedModules": {
           "type": "integer",
-          "description": "Number of modules where all quiz questions were answered (0 to 25)."
+          "description": "Number of modules where all quiz questions were answered (0 to 50)."
         },
         "bestRoundScore": {
           "type": "integer",
-          "description": "Highest round score achieved by this learner (0 to 100)."
+          "description": "Highest round score achieved by this learner (0 to 200)."
         },
         "totalBankSize": {
           "type": "integer",
-          "description": "Size of the randomized MCQ bank when synced (1 to 500)."
+          "description": "Size of the randomized MCQ bank when synced (1 to 1000)."
         },
         "routerLabScore": {
           "type": "integer",
@@ -56,7 +56,7 @@
         },
         "combinedScore": {
           "type": "integer",
-          "description": "Optional combined best score (bestRoundScore + routerLabScore, 0 to 280)."
+          "description": "Optional combined best score (bestRoundScore + routerLabScore, 0 to 380)."
         },
         "createdAt": {
           "type": "string",
@@ -82,6 +82,426 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Authorized administrator registry keyed by Firebase Auth UID. Managed strictly by the super admin.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID granted admin privileges.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "label": {
+          "type": "string",
+          "description": "Short human-readable name or role label for this admin.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "grantedBy": {
+          "type": "string",
+          "description": "UID of the super admin who created this record.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin access was granted."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the record was last updated."
+        }
+      },
+      "required": ["uid", "label", "grantedBy", "createdAt", "updatedAt"]
+    },
+    "SiteConfig": {
+      "title": "SiteConfig",
+      "description": "Public hub copy and visibility toggles for built-in modules and questions. Only admins may modify.",
+      "type": "object",
+      "properties": {
+        "isPublic": {
+          "type": "boolean",
+          "description": "Always true so unauthenticated learners can read hub settings."
+        },
+        "hubTitle": {
+          "type": "string",
+          "description": "Main hero headline on the Overview Hub.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "hubSubtitle": {
+          "type": "string",
+          "description": "Main hero description paragraph on the Overview Hub.",
+          "maxLength": 800
+        },
+        "footerNotice": {
+          "type": "string",
+          "description": "Optional footer text shown across the app.",
+          "maxLength": 240
+        },
+        "hiddenModuleIds": {
+          "type": "array",
+          "description": "Bounded list (max 25) of built-in module IDs hidden from learners."
+        },
+        "hiddenQuestionIds": {
+          "type": "array",
+          "description": "Bounded list (max 200) of built-in question IDs hidden from quiz draws."
+        },
+        "updatedBy": {
+          "type": "string",
+          "description": "Admin UID that last saved settings.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "isPublic",
+        "hubTitle",
+        "hubSubtitle",
+        "footerNotice",
+        "hiddenModuleIds",
+        "hiddenQuestionIds",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Live notice or training banner published by an admin for all learners.",
+      "type": "object",
+      "properties": {
+        "isPublic": {
+          "type": "boolean",
+          "description": "Always true for public catalog list queries."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 800
+        },
+        "tone": {
+          "type": "string",
+          "enum": ["info", "important", "warning"]
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "pinned": {
+          "type": "boolean"
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "isPublic",
+        "title",
+        "message",
+        "tone",
+        "active",
+        "pinned",
+        "imageUrl",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CustomModule": {
+      "title": "CustomModule",
+      "description": "Admin-authored training module displayed alongside built-in modules.",
+      "type": "object",
+      "properties": {
+        "isPublic": {
+          "type": "boolean"
+        },
+        "number": {
+          "type": "integer"
+        },
+        "group": {
+          "type": "string",
+          "enum": ["core", "hardware", "operations"]
+        },
+        "shortTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 48
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "readTime": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "sourceNote": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "keywords": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "plainExplanation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1200
+        },
+        "analogy": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "keyPoints": {
+          "type": "array",
+          "description": "Exactly 3 concise takeaways (bounded list, max 3)."
+        },
+        "figureSrc": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "figureCaption": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "bodyContent": {
+          "type": "string",
+          "maxLength": 6000
+        },
+        "bulletList": {
+          "type": "array",
+          "description": "Optional key bullet items (bounded list, max 12)."
+        },
+        "calloutTitle": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "calloutBody": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "published": {
+          "type": "boolean"
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "isPublic",
+        "number",
+        "group",
+        "shortTitle",
+        "title",
+        "subtitle",
+        "summary",
+        "readTime",
+        "sourceNote",
+        "keywords",
+        "plainExplanation",
+        "analogy",
+        "keyPoints",
+        "figureSrc",
+        "figureCaption",
+        "bodyContent",
+        "bulletList",
+        "calloutTitle",
+        "calloutBody",
+        "published",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CustomQuestion": {
+      "title": "CustomQuestion",
+      "description": "Admin-authored 4-option multiple-choice question merged into the target module quiz pool.",
+      "type": "object",
+      "properties": {
+        "isPublic": {
+          "type": "boolean"
+        },
+        "moduleId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "topic": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "question": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 500
+        },
+        "options": {
+          "type": "array",
+          "description": "Exactly 4 answer choice strings."
+        },
+        "correctIndex": {
+          "type": "integer"
+        },
+        "explanation": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 600
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "isPublic",
+        "moduleId",
+        "topic",
+        "question",
+        "options",
+        "correctIndex",
+        "explanation",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StudyNote": {
+      "title": "StudyNote",
+      "description": "Admin-authored plain-English study drawer note / glossary card.",
+      "type": "object",
+      "properties": {
+        "isPublic": {
+          "type": "boolean"
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "plainSummary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "analogy": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "takeaways": {
+          "type": "array",
+          "description": "Bounded list of concise bullet takeaways (max 8)."
+        },
+        "flow": {
+          "type": "array",
+          "description": "Bounded list of short flow steps (max 8)."
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "isPublic",
+        "category",
+        "title",
+        "subtitle",
+        "plainSummary",
+        "analogy",
+        "takeaways",
+        "flow",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -89,7 +509,43 @@
       "schema": {
         "$ref": "#/entities/LeaderboardEntry"
       },
-      "description": "One compact, non-PII competitive scoreboard document per authenticated learner, keyed by their Firebase Auth UID."
+      "description": "One compact, non-PII competitive scoreboard document per authenticated learner, keyed by their Firebase Auth UID. Admins can edit or remove entries."
+    },
+    "/admins/{adminUid}": {
+      "schema": {
+        "$ref": "#/entities/AdminRecord"
+      },
+      "description": "Authorized admin UID registry managed strictly by the bootstrapped super admin."
+    },
+    "/siteConfig/{configId}": {
+      "schema": {
+        "$ref": "#/entities/SiteConfig"
+      },
+      "description": "Hub-wide display text and built-in module/question visibility toggles. Publicly readable; admin-only writes."
+    },
+    "/announcements/{announcementId}": {
+      "schema": {
+        "$ref": "#/entities/Announcement"
+      },
+      "description": "Live training announcements displayed on the Overview Hub. Publicly readable; admin-only writes."
+    },
+    "/customModules/{moduleId}": {
+      "schema": {
+        "$ref": "#/entities/CustomModule"
+      },
+      "description": "Admin-created training modules rendered seamlessly alongside built-in modules. Publicly readable; admin-only writes."
+    },
+    "/customQuestions/{questionId}": {
+      "schema": {
+        "$ref": "#/entities/CustomQuestion"
+      },
+      "description": "Admin-created 4-option MCQs merged into module quiz banks. Publicly readable; admin-only writes."
+    },
+    "/studyNotes/{noteId}": {
+      "schema": {
+        "$ref": "#/entities/StudyNote"
+      },
+      "description": "Admin-created plain-English glossary/study drawer notes. Publicly readable; admin-only writes."
     }
   }
 }

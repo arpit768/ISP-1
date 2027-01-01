@@ -1,6 +1,8 @@
-import { ArrowRight, Award, RefreshCw, Trophy } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Award, BookOpen, Info, Megaphone, RefreshCw, Trophy } from 'lucide-react';
 import { CustomVisual } from './DiagramVisuals';
 import { MARKS_PER_ROUTER, ROUTER_PROFILES_COUNT } from './RouterConfigSimulator';
+import type { AnnouncementRecord, StudyNoteRecord } from '../types/cms';
+import { sanitizeMediaUrl } from '../types/cms';
 import type { ActiveModuleQuiz, ModuleGroupId, TrainingModule } from '../types/training';
 
 interface OverviewHubProps {
@@ -17,6 +19,10 @@ interface OverviewHubProps {
   totalBankSize: number;
   routerLabTotal: number;
   routerLabMax: number;
+  hubTitle?: string;
+  hubSubtitle?: string;
+  announcements?: AnnouncementRecord[];
+  customStudyNotes?: StudyNoteRecord[];
 }
 
 const GROUP_ORDER: { id: ModuleGroupId; label: string; description: string }[] = [
@@ -51,7 +57,12 @@ export function OverviewHub({
   totalBankSize,
   routerLabTotal,
   routerLabMax,
+  hubTitle,
+  hubSubtitle,
+  announcements = [],
+  customStudyNotes = [],
 }: OverviewHubProps) {
+  const activeAnnouncements = announcements.filter((a) => a.active);
   const q = searchQuery.trim().toLowerCase();
   const visibleModules = q
     ? modules.filter(
@@ -68,20 +79,58 @@ export function OverviewHub({
 
   return (
     <div className="panel-enter space-y-10">
+      {activeAnnouncements.length > 0 && (
+        <section aria-label="Announcements" className="space-y-3">
+          {activeAnnouncements.map((item) => {
+            const safeImg = sanitizeMediaUrl(item.imageUrl);
+            const toneClasses =
+              item.tone === 'warning'
+                ? 'border-amber-300 bg-amber-50/90 text-amber-950 dark:border-amber-800 dark:bg-amber-950/35 dark:text-amber-100'
+                : item.tone === 'important'
+                  ? 'border-[var(--accent-primary)]/45 bg-[var(--accent-primary-soft)]/80 text-[var(--ink)]'
+                  : 'border-[var(--line)] bg-[var(--surface)] text-[var(--ink)]';
+            const ToneIcon =
+              item.tone === 'warning' ? AlertTriangle : item.tone === 'important' ? Megaphone : Info;
+
+            return (
+              <div
+                key={item.id}
+                className={`rounded-2xl border p-5 flex flex-col sm:flex-row gap-4 items-start ${toneClasses}`}
+              >
+                <ToneIcon className="w-5 h-5 shrink-0 mt-0.5 text-[var(--accent-primary)]" />
+                <div className="flex-1 min-w-0 space-y-1">
+                  <p className="text-xs font-mono uppercase tracking-wider opacity-75">
+                    {item.pinned ? 'Pinned Notice' : 'Announcement'}
+                  </p>
+                  <h2 className="text-base font-bold leading-snug">{item.title}</h2>
+                  <p className="text-sm opacity-90 leading-relaxed">{item.message}</p>
+                </div>
+                {safeImg && (
+                  <div className="img-frame w-full sm:w-44 h-28 rounded-xl border border-[var(--line)] shrink-0 overflow-hidden bg-[var(--surface-muted)]">
+                    <img
+                      src={safeImg}
+                      alt={item.title}
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover banner-img-animate"
+                    />
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </section>
+      )}
+
       <section className="rounded-2xl border border-[var(--line)] bg-gradient-to-br from-[#ffffff] via-[#f0f9ff] to-[#d9effe] dark:from-[#0f1f30] dark:via-[#0f2236] dark:to-[#0c263f] p-7 sm:p-9">
         <p className="text-xs font-mono uppercase tracking-wider text-[var(--accent-primary)]">
           Unified Onboarding · HTML Hub + All 3 PDF Field Guides
         </p>
         <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-[var(--ink)] mt-2.5 max-w-2xl leading-[1.15]">
-          FTTH &amp; ISP Intern Training Hub
+          {hubTitle?.trim() || 'FTTH & ISP Intern Training Hub'}
         </h1>
         <p className="text-base text-[var(--ink-secondary)] mt-4 max-w-2xl leading-relaxed">
-          Everything a new L1/L2 intern or field technician needs in plain English — combining the
-          FTTH &amp; ISP web hub, FTTH Network Training Guide PDF, Media Converters &amp; SFP Field
-          Guide PDF, OLT provisioning deep-dive, simple wiring diagrams for all 8 router types
-          (Mod 13), MikroTik RouterOS v7 &amp; WinBox 4 walkthrough (Mod 14), an interactive
-          simulator &amp; 42U ISP server rack (Mod 15), all-brand ONU logins &amp; setup guides
-          (Mod 16), and a {totalBankSize}-question randomized MCQ bank with a live scoreboard.
+          {hubSubtitle?.trim() ||
+            `Everything a new L1/L2 intern or field technician needs in plain English — combining the FTTH & ISP web hub, FTTH Network Training Guide PDF, Media Converters & SFP Field Guide PDF, OLT provisioning deep-dive, simple wiring diagrams for all 8 router types (Mod 13), MikroTik RouterOS v7 & WinBox 4 walkthrough (Mod 14), an interactive simulator & 42U ISP server rack (Mod 15), all-brand ONU logins & setup guides (Mod 16), and a ${totalBankSize}-question randomized MCQ bank with a live scoreboard.`}
         </p>
 
         <div className="flex flex-wrap items-center gap-3 mt-6">
@@ -265,6 +314,38 @@ export function OverviewHub({
           </button>
         </div>
       </section>
+
+      {customStudyNotes.length > 0 && (
+        <section className="space-y-4 pt-2">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 pb-2 border-b border-[var(--line)]">
+            <h2 className="text-xl font-bold text-[var(--ink)]">
+              Trainer Study Notes &amp; Quick References
+            </h2>
+            <p className="text-sm text-[var(--ink-muted)]">
+              Added by the training team — click any note to open the summary drawer.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+            {customStudyNotes.map((note) => (
+              <button
+                key={note.id}
+                type="button"
+                onClick={() => onSelectStudy(note.id)}
+                className="text-left rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 study-node cursor-pointer space-y-1.5"
+              >
+                <p className="text-xs font-mono text-[var(--accent-primary)] inline-flex items-center gap-1.5">
+                  <BookOpen className="w-3.5 h-3.5" />
+                  {note.category}
+                </p>
+                <h3 className="text-sm font-bold text-[var(--ink)]">{note.title}</h3>
+                <p className="text-xs text-[var(--ink-secondary)] line-clamp-2 leading-relaxed">
+                  {note.plainSummary}
+                </p>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="space-y-4 pt-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2 pb-2 border-b border-[var(--line)]">

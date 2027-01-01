@@ -22,10 +22,3 @@
 10. **Score tampering (bestRoundScore > 100)**: Create with `bestRoundScore: 9999`.
 11. **Client timestamp spoofing**: Create with `createdAt` set to a fake past timestamp instead of `request.time`.
 12. **Immutable field mutation / oversized doc ID**: Update changing `uid` or `createdAt`, or create at a 200-char invalid ID containing `$` or spaces.
-
-
-## 3. Private Learning Progress
-1. Learning state is stored at `/users/{uid}/progress/state`.
-2. Only the verified authenticated owner may read, create, update, or delete that user's progress document.
-3. The document stores the owner UID, quiz state, router-lab score map, best quiz score, and a server timestamp. It does not store an email address or authentication token.
-4. Unknown top-level fields are rejected. `updatedAt` must equal `request.time`.

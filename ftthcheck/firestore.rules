@@ -33,13 +33,31 @@ service cloud.firestore {
       return isVerifiedUser() && request.auth.uid == userId;
     }
 
+    function isSuperAdmin() {
+      return isVerifiedUser() &&
+        request.auth.token.email == 'swararpitjung@gmail.com';
+    }
+
+    function isAdmin() {
+      return isSuperAdmin() ||
+        (isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
     function isValidPhotoUrl(url) {
       return url is string &&
         url.size() <= 500 &&
         (url.size() == 0 || url.matches('^https://.+'));
     }
 
-    function isValidLeaderboardEntry(data) {
+    function isValidMediaUrl(url) {
+      return url is string &&
+        url.size() <= 500 &&
+        (url.size() == 0 ||
+          url.matches('^https://.+') ||
+          url.matches('^/src/assets/images/[a-zA-Z0-9_\\-]+\\.(jpg|jpeg|png|webp)$'));
+    }
+
+    function isValidLeaderboardEntry(data, targetUid) {
       return data.keys().hasAll([
           'uid',
           'displayName',
@@ -71,14 +89,14 @@ service cloud.firestore {
         ]) &&
         data.uid is string &&
         isValidId(data.uid) &&
-        data.uid == request.auth.uid &&
+        data.uid == targetUid &&
         data.displayName is string &&
         data.displayName.size() >= 1 &&
         data.displayName.size() <= 60 &&
         isValidPhotoUrl(data.photoURL) &&
         data.totalSlots is int &&
         data.totalSlots >= 1 &&
-        data.totalSlots <= 100 &&
+        data.totalSlots <= 200 &&
         data.totalCorrect is int &&
         data.totalCorrect >= 0 &&
         data.totalCorrect <= data.totalSlots &&
@@ -87,76 +105,587 @@ service cloud.firestore {
         data.accuracyPct <= 100 &&
         data.completedModules is int &&
         data.completedModules >= 0 &&
-        data.completedModules <= 25 &&
+        data.completedModules <= 50 &&
         data.bestRoundScore is int &&
         data.bestRoundScore >= data.totalCorrect &&
-        data.bestRoundScore <= 100 &&
+        data.bestRoundScore <= 200 &&
         data.totalBankSize is int &&
         data.totalBankSize >= 1 &&
-        data.totalBankSize <= 500 &&
+        data.totalBankSize <= 1000 &&
         (!('routerLabScore' in data) || (data.routerLabScore is int && data.routerLabScore >= 0 && data.routerLabScore <= 180)) &&
         (!('routerLabMax' in data) || (data.routerLabMax is int && data.routerLabMax >= 1 && data.routerLabMax <= 180)) &&
         (!('routerLabScore' in data) || ('routerLabMax' in data && data.routerLabScore <= data.routerLabMax)) &&
-        (!('combinedScore' in data) || (data.combinedScore is int && data.combinedScore >= data.bestRoundScore && data.combinedScore <= 280 && (('routerLabScore' in data && data.combinedScore == data.bestRoundScore + data.routerLabScore) || (!('routerLabScore' in data) && data.combinedScore == data.bestRoundScore)))) &&
+        (!('combinedScore' in data) || (data.combinedScore is int && data.combinedScore >= data.bestRoundScore && data.combinedScore <= 380 && (('routerLabScore' in data && data.combinedScore == data.bestRoundScore + data.routerLabScore) || (!('routerLabScore' in data) && data.combinedScore == data.bestRoundScore)))) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
 
-    // Private per-user learning state. Only the authenticated, verified owner can read or write it.
-    match /users/{userId}/progress/{progressId} {
-      function validProgress(data) {
-        return data.keys().hasAll(['uid', 'quizzes', 'routerScores', 'bestQuizScore', 'updatedAt']) &&
-          data.keys().hasOnly(['uid', 'quizzes', 'routerScores', 'bestQuizScore', 'updatedAt']) &&
-          data.uid == request.auth.uid &&
-          data.quizzes is map &&
-          data.routerScores is map &&
-          data.bestQuizScore is int &&
-          data.bestQuizScore >= 0 &&
-          data.bestQuizScore <= 100 &&
-          data.updatedAt == request.time;
-      }
+    function isValidAdminRecord(data, adminUid) {
+      return data.keys().hasAll(['uid', 'label', 'grantedBy', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'label', 'grantedBy', 'createdAt', 'updatedAt']) &&
+        data.uid is string &&
+        isValidId(data.uid) &&
+        data.uid == adminUid &&
+        data.label is string &&
+        data.label.size() >= 1 &&
+        data.label.size() <= 80 &&
+        data.grantedBy is string &&
+        isValidId(data.grantedBy) &&
+        data.grantedBy == request.auth.uid &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
 
+    function isValidStringList(items, maxLen) {
+      return items is list &&
+        items.size() <= maxLen &&
+        (items.size() == 0 || (items[0] is string && items[0].size() <= 240));
+    }
+
+    function isValidSiteConfig(data) {
+      return data.keys().hasAll([
+          'isPublic',
+          'hubTitle',
+          'hubSubtitle',
+          'footerNotice',
+          'hiddenModuleIds',
+          'hiddenQuestionIds',
+          'updatedBy',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'isPublic',
+          'hubTitle',
+          'hubSubtitle',
+          'footerNotice',
+          'hiddenModuleIds',
+          'hiddenQuestionIds',
+          'updatedBy',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.isPublic == true &&
+        data.hubTitle is string &&
+        data.hubTitle.size() >= 1 &&
+        data.hubTitle.size() <= 120 &&
+        data.hubSubtitle is string &&
+        data.hubSubtitle.size() <= 800 &&
+        data.footerNotice is string &&
+        data.footerNotice.size() <= 240 &&
+        isValidStringList(data.hiddenModuleIds, 25) &&
+        isValidStringList(data.hiddenQuestionIds, 200) &&
+        data.updatedBy is string &&
+        isValidId(data.updatedBy) &&
+        data.updatedBy == request.auth.uid &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAnnouncement(data) {
+      return data.keys().hasAll([
+          'isPublic',
+          'title',
+          'message',
+          'tone',
+          'active',
+          'pinned',
+          'imageUrl',
+          'updatedBy',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'isPublic',
+          'title',
+          'message',
+          'tone',
+          'active',
+          'pinned',
+          'imageUrl',
+          'updatedBy',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.isPublic == true &&
+        data.title is string &&
+        data.title.size() >= 1 &&
+        data.title.size() <= 120 &&
+        data.message is string &&
+        data.message.size() >= 1 &&
+        data.message.size() <= 800 &&
+        data.tone in ['info', 'important', 'warning'] &&
+        data.active is bool &&
+        data.pinned is bool &&
+        isValidMediaUrl(data.imageUrl) &&
+        data.updatedBy is string &&
+        isValidId(data.updatedBy) &&
+        data.updatedBy == request.auth.uid &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCustomModule(data) {
+      return data.keys().hasAll([
+          'isPublic',
+          'number',
+          'group',
+          'shortTitle',
+          'title',
+          'subtitle',
+          'summary',
+          'readTime',
+          'sourceNote',
+          'keywords',
+          'plainExplanation',
+          'analogy',
+          'keyPoints',
+          'figureSrc',
+          'figureCaption',
+          'bodyContent',
+          'bulletList',
+          'calloutTitle',
+          'calloutBody',
+          'published',
+          'updatedBy',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'isPublic',
+          'number',
+          'group',
+          'shortTitle',
+          'title',
+          'subtitle',
+          'summary',
+          'readTime',
+          'sourceNote',
+          'keywords',
+          'plainExplanation',
+          'analogy',
+          'keyPoints',
+          'figureSrc',
+          'figureCaption',
+          'bodyContent',
+          'bulletList',
+          'calloutTitle',
+          'calloutBody',
+          'published',
+          'updatedBy',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.isPublic == true &&
+        data.number is int &&
+        data.number >= 1 &&
+        data.number <= 99 &&
+        data.group in ['core', 'hardware', 'operations'] &&
+        data.shortTitle is string &&
+        data.shortTitle.size() >= 1 &&
+        data.shortTitle.size() <= 48 &&
+        data.title is string &&
+        data.title.size() >= 1 &&
+        data.title.size() <= 120 &&
+        data.subtitle is string &&
+        data.subtitle.size() <= 240 &&
+        data.summary is string &&
+        data.summary.size() >= 1 &&
+        data.summary.size() <= 400 &&
+        data.readTime is string &&
+        data.readTime.size() >= 1 &&
+        data.readTime.size() <= 32 &&
+        data.sourceNote is string &&
+        data.sourceNote.size() <= 140 &&
+        data.keywords is string &&
+        data.keywords.size() <= 200 &&
+        data.plainExplanation is string &&
+        data.plainExplanation.size() >= 1 &&
+        data.plainExplanation.size() <= 1200 &&
+        data.analogy is string &&
+        data.analogy.size() <= 500 &&
+        isValidStringList(data.keyPoints, 3) &&
+        isValidMediaUrl(data.figureSrc) &&
+        data.figureCaption is string &&
+        data.figureCaption.size() <= 240 &&
+        data.bodyContent is string &&
+        data.bodyContent.size() <= 6000 &&
+        isValidStringList(data.bulletList, 12) &&
+        data.calloutTitle is string &&
+        data.calloutTitle.size() <= 120 &&
+        data.calloutBody is string &&
+        data.calloutBody.size() <= 500 &&
+        data.published is bool &&
+        data.updatedBy is string &&
+        isValidId(data.updatedBy) &&
+        data.updatedBy == request.auth.uid &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCustomQuestion(data) {
+      return data.keys().hasAll([
+          'isPublic',
+          'moduleId',
+          'topic',
+          'question',
+          'options',
+          'correctIndex',
+          'explanation',
+          'updatedBy',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'isPublic',
+          'moduleId',
+          'topic',
+          'question',
+          'options',
+          'correctIndex',
+          'explanation',
+          'updatedBy',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.isPublic == true &&
+        data.moduleId is string &&
+        isValidId(data.moduleId) &&
+        data.topic is string &&
+        data.topic.size() >= 1 &&
+        data.topic.size() <= 80 &&
+        data.question is string &&
+        data.question.size() >= 5 &&
+        data.question.size() <= 500 &&
+        data.options is list &&
+        data.options.size() == 4 &&
+        data.options[0] is string && data.options[0].size() >= 1 && data.options[0].size() <= 200 &&
+        data.options[1] is string && data.options[1].size() >= 1 && data.options[1].size() <= 200 &&
+        data.options[2] is string && data.options[2].size() >= 1 && data.options[2].size() <= 200 &&
+        data.options[3] is string && data.options[3].size() >= 1 && data.options[3].size() <= 200 &&
+        data.correctIndex is int &&
+        data.correctIndex >= 0 &&
+        data.correctIndex <= 3 &&
+        data.explanation is string &&
+        data.explanation.size() >= 3 &&
+        data.explanation.size() <= 600 &&
+        data.updatedBy is string &&
+        isValidId(data.updatedBy) &&
+        data.updatedBy == request.auth.uid &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidStudyNote(data) {
+      return data.keys().hasAll([
+          'isPublic',
+          'category',
+          'title',
+          'subtitle',
+          'plainSummary',
+          'analogy',
+          'takeaways',
+          'flow',
+          'updatedBy',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'isPublic',
+          'category',
+          'title',
+          'subtitle',
+          'plainSummary',
+          'analogy',
+          'takeaways',
+          'flow',
+          'updatedBy',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.isPublic == true &&
+        data.category is string &&
+        data.category.size() >= 1 &&
+        data.category.size() <= 60 &&
+        data.title is string &&
+        data.title.size() >= 1 &&
+        data.title.size() <= 100 &&
+        data.subtitle is string &&
+        data.subtitle.size() <= 160 &&
+        data.plainSummary is string &&
+        data.plainSummary.size() >= 1 &&
+        data.plainSummary.size() <= 1000 &&
+        data.analogy is string &&
+        data.analogy.size() <= 500 &&
+        isValidStringList(data.takeaways, 8) &&
+        isValidStringList(data.flow, 8) &&
+        data.updatedBy is string &&
+        isValidId(data.updatedBy) &&
+        data.updatedBy == request.auth.uid &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Private per-user learning progress. A user can only access their own record.
+    match /users/{userId}/progress/{progressId} {
       allow get: if isOwner(userId);
       allow list: if false;
-      allow create, update: if isOwner(userId) && validProgress(request.resource.data);
-      allow delete: if isOwner(userId);
+      allow create, update: if isOwner(userId) &&
+        progressId == 'state' &&
+        request.resource.data.keys().hasAll([
+          'uid', 'quizzes', 'routerScores', 'bestQuizScore', 'updatedAt'
+        ]) &&
+        request.resource.data.keys().hasOnly([
+          'uid', 'quizzes', 'routerScores', 'bestQuizScore', 'updatedAt'
+        ]) &&
+        request.resource.data.uid == request.auth.uid &&
+        request.resource.data.quizzes is map &&
+        request.resource.data.routerScores is map &&
+        request.resource.data.bestQuizScore is int &&
+        request.resource.data.bestQuizScore >= 0 &&
+        request.resource.data.bestQuizScore <= 200 &&
+        request.resource.data.updatedAt == request.time;
+      allow delete: if isOwner(userId) && progressId == 'state';
     }
 
     // Competitive public scoreboard (zero PII — only displayName, optional HTTPS avatar, and numeric quiz/lab stats)
     match /leaderboard/{userId} {
       allow get: if isValidId(userId);
       allow list: if resource.data.bestRoundScore >= 0 &&
-        resource.data.bestRoundScore <= 100;
+        resource.data.bestRoundScore <= 200;
 
-      allow create: if isOwner(userId) &&
-        isValidId(userId) &&
-        isValidLeaderboardEntry(incoming()) &&
+      allow create: if isValidId(userId) &&
+        (isOwner(userId) || isAdmin()) &&
+        isValidLeaderboardEntry(incoming(), userId) &&
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time;
 
-      allow update: if isOwner(userId) &&
-        isValidId(userId) &&
-        isValidLeaderboardEntry(incoming()) &&
+      allow update: if isValidId(userId) &&
+        isValidLeaderboardEntry(incoming(), userId) &&
         incoming().uid == existing().uid &&
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time &&
-        incoming().bestRoundScore >= existing().bestRoundScore &&
+        (
+          (isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName',
+              'photoURL',
+              'totalCorrect',
+              'totalSlots',
+              'accuracyPct',
+              'completedModules',
+              'bestRoundScore',
+              'totalBankSize',
+              'routerLabScore',
+              'routerLabMax',
+              'combinedScore',
+              'updatedAt'
+            ])) ||
+          (isOwner(userId) &&
+            incoming().bestRoundScore >= existing().bestRoundScore &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName',
+              'photoURL',
+              'totalCorrect',
+              'totalSlots',
+              'accuracyPct',
+              'completedModules',
+              'bestRoundScore',
+              'totalBankSize',
+              'routerLabScore',
+              'routerLabMax',
+              'combinedScore',
+              'updatedAt'
+            ]))
+        );
+
+      allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
+    }
+
+    // Admin UID registry (strictly super-admin write; self-get allowed for role check)
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) &&
+        (isSuperAdmin() || (isVerifiedUser() && request.auth.uid == adminUid));
+      allow list: if isSuperAdmin() && resource.data.uid is string;
+
+      allow create: if isSuperAdmin() &&
+        isValidId(adminUid) &&
+        isValidAdminRecord(incoming(), adminUid) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isSuperAdmin() &&
+        isValidId(adminUid) &&
+        isValidAdminRecord(incoming(), adminUid) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['label', 'grantedBy', 'updatedAt']);
+
+      allow delete: if isSuperAdmin() && isValidId(adminUid);
+    }
+
+    // Hub-wide settings & visibility toggles (public read, admin-only write)
+    match /siteConfig/{configId} {
+      allow get: if isValidId(configId);
+      allow list: if resource.data.isPublic == true;
+
+      allow create: if isAdmin() &&
+        isValidId(configId) &&
+        isValidSiteConfig(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isAdmin() &&
+        isValidId(configId) &&
+        isValidSiteConfig(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
         incoming().diff(existing()).affectedKeys().hasOnly([
-          'displayName',
-          'photoURL',
-          'totalCorrect',
-          'totalSlots',
-          'accuracyPct',
-          'completedModules',
-          'bestRoundScore',
-          'totalBankSize',
-          'routerLabScore',
-          'routerLabMax',
-          'combinedScore',
+          'hubTitle',
+          'hubSubtitle',
+          'footerNotice',
+          'hiddenModuleIds',
+          'hiddenQuestionIds',
+          'updatedBy',
           'updatedAt'
         ]);
 
-      allow delete: if isOwner(userId) && isValidId(userId);
+      allow delete: if isAdmin() && isValidId(configId);
+    }
+
+    // Live announcements / banners (public read, admin-only write)
+    match /announcements/{announcementId} {
+      allow get: if isValidId(announcementId);
+      allow list: if resource.data.isPublic == true;
+
+      allow create: if isAdmin() &&
+        isValidId(announcementId) &&
+        isValidAnnouncement(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isAdmin() &&
+        isValidId(announcementId) &&
+        isValidAnnouncement(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'message',
+          'tone',
+          'active',
+          'pinned',
+          'imageUrl',
+          'updatedBy',
+          'updatedAt'
+        ]);
+
+      allow delete: if isAdmin() && isValidId(announcementId);
+    }
+
+    // Admin-created training modules (public read, admin-only write)
+    match /customModules/{moduleId} {
+      allow get: if isValidId(moduleId);
+      allow list: if resource.data.isPublic == true;
+
+      allow create: if isAdmin() &&
+        isValidId(moduleId) &&
+        isValidCustomModule(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isAdmin() &&
+        isValidId(moduleId) &&
+        isValidCustomModule(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'number',
+          'group',
+          'shortTitle',
+          'title',
+          'subtitle',
+          'summary',
+          'readTime',
+          'sourceNote',
+          'keywords',
+          'plainExplanation',
+          'analogy',
+          'keyPoints',
+          'figureSrc',
+          'figureCaption',
+          'bodyContent',
+          'bulletList',
+          'calloutTitle',
+          'calloutBody',
+          'published',
+          'updatedBy',
+          'updatedAt'
+        ]);
+
+      allow delete: if isAdmin() && isValidId(moduleId);
+    }
+
+    // Admin-created quiz questions (public read, admin-only write)
+    match /customQuestions/{questionId} {
+      allow get: if isValidId(questionId);
+      allow list: if resource.data.isPublic == true;
+
+      allow create: if isAdmin() &&
+        isValidId(questionId) &&
+        isValidCustomQuestion(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isAdmin() &&
+        isValidId(questionId) &&
+        isValidCustomQuestion(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'moduleId',
+          'topic',
+          'question',
+          'options',
+          'correctIndex',
+          'explanation',
+          'updatedBy',
+          'updatedAt'
+        ]);
+
+      allow delete: if isAdmin() && isValidId(questionId);
+    }
+
+    // Admin-created plain-English study notes (public read, admin-only write)
+    match /studyNotes/{noteId} {
+      allow get: if isValidId(noteId);
+      allow list: if resource.data.isPublic == true;
+
+      allow create: if isAdmin() &&
+        isValidId(noteId) &&
+        isValidStudyNote(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isAdmin() &&
+        isValidId(noteId) &&
+        isValidStudyNote(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'category',
+          'title',
+          'subtitle',
+          'plainSummary',
+          'analogy',
+          'takeaways',
+          'flow',
+          'updatedBy',
+          'updatedAt'
+        ]);
+
+      allow delete: if isAdmin() && isValidId(noteId);
     }
   }
 }

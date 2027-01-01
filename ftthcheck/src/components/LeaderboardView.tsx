@@ -142,7 +142,7 @@ export function LeaderboardView({
     const q = query(
       collection(db, LEADERBOARD_COLLECTION),
       where('bestRoundScore', '>=', 0),
-      where('bestRoundScore', '<=', 100),
+      where('bestRoundScore', '<=', 200),
       orderBy('bestRoundScore', 'desc'),
       limit(50)
     );
@@ -257,12 +257,12 @@ export function LeaderboardView({
     setSyncing(true);
     setFeedback(null);
 
-    const safeSlots = Math.min(100, Math.max(1, Math.round(totalSlots)));
+    const safeSlots = Math.min(200, Math.max(1, Math.round(totalSlots)));
     const safeCorrect = Math.min(safeSlots, Math.max(0, Math.round(totalCorrect)));
     const safeBestLocalQuiz = Math.min(safeSlots, Math.max(safeCorrect, Math.round(bestQuizScore)));
     const safeAccuracy = Math.min(100, Math.max(0, Math.round((safeCorrect / safeSlots) * 100)));
-    const safeModules = Math.min(25, Math.max(0, Math.round(completedModules)));
-    const safeBank = Math.min(500, Math.max(1, Math.round(totalBankSize)));
+    const safeModules = Math.min(50, Math.max(0, Math.round(completedModules)));
+    const safeBank = Math.min(1000, Math.max(1, Math.round(totalBankSize)));
     const safeLabMax = Math.min(180, Math.max(1, Math.round(routerLabMax)));
     const safeLabScore = Math.min(safeLabMax, Math.max(0, Math.round(routerLabTotal)));
     const safeName = sanitizeDisplayName(customName || user.displayName || 'FTTH Learner');
@@ -275,7 +275,7 @@ export function LeaderboardView({
         const prev = existingSnap.data();
         const prevBest = typeof prev.bestRoundScore === 'number' ? prev.bestRoundScore : 0;
         const prevLab = typeof prev.routerLabScore === 'number' ? prev.routerLabScore : 0;
-        const nextBest = Math.min(100, Math.max(prevBest, safeBestLocalQuiz));
+        const nextBest = Math.min(200, Math.max(prevBest, safeBestLocalQuiz));
         const nextLab = Math.min(safeLabMax, Math.max(prevLab, safeLabScore));
         const nextCombined = nextBest + nextLab;
 
@@ -524,7 +524,7 @@ export function LeaderboardView({
                     src={user.photoURL}
                     alt={customName || user.displayName || 'Learner avatar'}
                     referrerPolicy="no-referrer"
-                    className="w-11 h-11 rounded-full border border-[var(--line)] object-cover"
+                    className="w-11 h-11 rounded-full border border-[var(--line)] object-cover avatar-animate"
                   />
                 ) : (
                   <div className="w-11 h-11 rounded-full bg-[var(--accent-primary-soft)] text-[var(--accent-primary)] font-bold text-sm flex items-center justify-center">
@@ -690,7 +690,7 @@ export function LeaderboardView({
                     src={entry.photoURL}
                     alt={entry.displayName}
                     referrerPolicy="no-referrer"
-                    className="w-14 h-14 rounded-full border-2 border-[var(--line)] object-cover"
+                    className="w-14 h-14 rounded-full border-2 border-[var(--line)] object-cover avatar-animate"
                   />
                 ) : (
                   <div className="w-14 h-14 rounded-full bg-[var(--accent-primary-soft)] text-[var(--accent-primary)] font-bold text-lg flex items-center justify-center">
@@ -821,7 +821,7 @@ export function LeaderboardView({
                               src={entry.photoURL}
                               alt={entry.displayName}
                               referrerPolicy="no-referrer"
-                              className="w-8 h-8 rounded-full border border-[var(--line)] object-cover shrink-0"
+                              className="w-8 h-8 rounded-full border border-[var(--line)] object-cover shrink-0 avatar-animate"
                             />
                           ) : (
                             <div className="w-8 h-8 rounded-full bg-[var(--accent-primary-soft)] text-[var(--accent-primary)] font-bold text-xs flex items-center justify-center shrink-0">

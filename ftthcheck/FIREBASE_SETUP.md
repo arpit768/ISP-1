@@ -23,3 +23,12 @@ The record is private to that Firebase Authentication UID. In Firebase Console, 
 3. Open the deployed URL, sign in with Google, complete a quiz or router lab, refresh, and verify that progress is restored.
 
 If Google sign-in reports `auth/unauthorized-domain`, check that the exact hostname in the browser address bar is listed under Firebase Authorized domains.
+
+## Admin panel login
+
+The admin panel login is configured with the requested default credentials:
+
+- Username: `Admin`
+- Password: `admin12`
+
+For deployment, it is safer to set `ADMIN_USERNAME`, `ADMIN_PASSWORD`, and `ADMIN_SESSION_SECRET` in Vercel → Project → Settings → Environment Variables. If set, these server-side values override the defaults. Redeploy after changing environment variables. Do not put admin credentials in frontend React code.

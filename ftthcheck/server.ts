@@ -30,8 +30,8 @@ const revokedTokens = new Set<string>();
 const attemptsByIp = new Map<string, { count: number; resetAt: number }>();
 
 function getEnvCredentials(): { username: string; password: string } | null {
-  const username = (process.env.ADMIN_USERNAME || '').trim();
-  const password = process.env.ADMIN_PASSWORD || '';
+  const username = (process.env.ADMIN_USERNAME || 'Admin').trim();
+  const password = process.env.ADMIN_PASSWORD || 'admin12';
   if (!username || !password) return null;
   return { username, password };
 }
